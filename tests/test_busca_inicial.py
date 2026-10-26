@@ -17,7 +17,7 @@ class BuscaInicialTests(unittest.TestCase):
         self.ctx = dict(queue=queue, time=SimpleNamespace(monotonic=lambda: 100),
                         threading=Mock(), PASTA_BDO='', BUSCA_EM_ANDAMENTO=False,
                         COR_TEXTO_SECUNDARIO='gray')
-        for name in ('janela', 'loader_busca', 'botao_selecionar', 'botao_desinstalar',
+        for name in ('janela', 'loader_busca', 'botao_selecionar',
                      'status_var', 'status_label', 'modo_var', 'carregar_pasta_bdo_salva',
                      'bdo_valido', 'procurar_bdo', 'salvar_pasta_bdo', 'atualizar_status',
                      'criar_botoes_modos', 'atualizar_modo_instalado'):
@@ -30,7 +30,8 @@ class BuscaInicialTests(unittest.TestCase):
         self.ctx['procurar_bdo'].assert_not_called()
         self.ctx['threading'].Thread.return_value.start.assert_called_once()
         self.ctx['botao_selecionar'].config.assert_called_with(state='disabled')
-        self.ctx['botao_desinstalar'].config.assert_called_with(state='disabled')
+        self.assertTrue(self.ctx['BUSCA_EM_ANDAMENTO'])
+        self.ctx['criar_botoes_modos'].assert_called_once()
         self.ctx['loader_busca'].start.assert_called_once()
         self.ctx['janela'].after.assert_called_once()
 

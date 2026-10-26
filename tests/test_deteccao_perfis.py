@@ -12,12 +12,12 @@ def carregar_detector():
     # Carrega apenas a lógica de detecção, sem abrir a GUI nem acessar o jogo.
     nomes = {
         "ler_configuracao_perfil", "bdo_valido", "obter_bin64_bdo",
-        "listar_modos", "detectar_perfil_instalado", "identificar_modo_instalado",
+        "listar_modos", "listar_dlls_programa", "detectar_perfil_instalado", "identificar_modo_instalado",
     }
     arvore = ast.parse((RAIZ / "BDO_Mode_Manager.pyw").read_text(encoding="utf-8"))
     arvore.body = [no for no in arvore.body
                    if isinstance(no, ast.FunctionDef) and no.name in nomes]
-    contexto = {"os": os, "NOME_ARQUIVO": "dxvk.conf"}
+    contexto = {"os": os, "NOME_ARQUIVO": "dxvk.conf", "PASTA_BIN64_PROGRAMA": str(RAIZ / "bin64")}
     exec(compile(arvore, "detector", "exec"), contexto)
     return contexto
 
@@ -77,7 +77,15 @@ class DeteccaoPerfisTests(unittest.TestCase):
         self.assertEqual(self.detectar(), (None, "Perfis equivalentes: A, B"))
 
     def test_arquivo_ausente(self):
+        self.assertEqual(self.detectar(), ("Original", "Reconhecido"))
+
+    def test_dll_sem_configuracao_nao_e_original(self):
+        (self.bin64 / "dxgi.dll").write_bytes(b"dll")
         self.assertEqual(self.detectar(), (None, "Sem configuração instalada"))
+
+    def test_configuracao_sem_dll_nao_e_original(self):
+        self.instalar("dxvk.hud=fps")
+        self.assertIsNone(self.detectar()[0])
 
     def test_configuracao_invalida_nao_e_ignorada(self):
         for texto in ("linha inválida", "dxvk.hud=fps\ndxvk.hud=frametimes"):

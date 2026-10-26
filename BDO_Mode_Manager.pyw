@@ -5,7 +5,7 @@ from ctypes import wintypes
 import json
 import shutil
 import tkinter as tk
-from tkinter import filedialog, messagebox
+from tkinter import filedialog
 import winreg
 import atexit
 import time
@@ -14,6 +14,7 @@ import uuid
 import threading
 import queue
 from tkinter import ttk
+from game_installation import apply_profile, remove_dxvk, cleanup_for_uninstall
 
 
 def adquirir_instancia_unica(nome="Local\\BDOModeManager.SingleInstance"):
@@ -68,9 +69,14 @@ def ativar_janela_existente(titulo="BDO Mode Manager"):
 
 _mutex_instancia = adquirir_instancia_unica()
 if _mutex_instancia is None:
+    if "--uninstall-cleanup" in sys.argv:
+        raise SystemExit(3)
     ativar_janela_existente()
     raise SystemExit(0)
 atexit.register(liberar_instancia_unica, _mutex_instancia)
+
+if "--uninstall-cleanup" in sys.argv:
+    raise SystemExit(cleanup_for_uninstall())
 
 
 # ============================================================
@@ -105,7 +111,6 @@ PASTA_DADOS = os.path.join(
     os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local"),
     "BDOModeManager")
 ARQUIVO_CONFIG = os.path.join(PASTA_DADOS, "config.json")
-
 
 # ============================================================
 # CONFIGURAÇÃO SALVA (PATH DO BDO)
@@ -419,7 +424,6 @@ def atualizar_status():
         texto_path.set("")
         status_var.set("✕  Black Desert não encontrado")
         status_label.config(fg=COR_ERRO)
-    botao_desinstalar.config(state="normal" if PASTA_BDO else "disabled")
 
 
 # ============================================================
@@ -469,7 +473,8 @@ def listar_modos():
     except (PermissionError, OSError):
         return []
 
-    return sorted(modos, key=str.lower)
+    ordem = {"batata": 0, "semi batata": 1, "normal": 2}
+    return sorted(modos, key=lambda nome: (ordem.get(nome.casefold(), 3), nome.casefold()))
 
 
 # ============================================================
@@ -483,6 +488,11 @@ def detectar_perfil_instalado():
 
     arquivo_bdo = os.path.join(obter_bin64_bdo(), NOME_ARQUIVO)
     if not os.path.isfile(arquivo_bdo):
+        if os.path.lexists(arquivo_bdo):
+            return None, "Configuração ilegível ou inválida"
+        if not any(os.path.lexists(os.path.join(obter_bin64_bdo(), nome))
+                   for nome in listar_dlls_programa()):
+            return "Original", "Reconhecido"
         return None, "Sem configuração instalada"
 
     configuracao_bdo = ler_configuracao_perfil(arquivo_bdo)
@@ -518,7 +528,7 @@ def atualizar_modo_instalado():
     modo, situacao = detectar_perfil_instalado()
 
     if modo:
-        modo_var.set(f"Perfil identificado: {modo}")
+        modo_var.set(f"Perfil identificado: {nome_perfil_exibicao(modo)}")
         modo_label.config(fg=COR_SUCESSO)
     else:
         modo_var.set(situacao)
@@ -665,7 +675,281 @@ def permitir_alteracao_com_jogo_fechado():
     return True
 
 
+def nome_perfil_exibicao(nome):
+    return "DXVK - Normal" if nome.casefold() == "normal" else nome
+
+
+def dados_visuais_perfil(nome):
+    return {
+        "batata": ("🥔", "Texturas simplificadas para priorizar o desempenho"),
+        "semi batata": (None, "Simplificação mais moderada das texturas, priorizando o desempenho e preservando alguns detalhes"),
+        "normal": ("🖼", "Texturas sem simplificação, usando DXVK/Vulkan"),
+        "original": (None, "Visual original do BDO, usando DirectX sem DXVK ou simplificação das texturas"),
+    }.get(nome.casefold(), ("⚙", "Perfil personalizado do DXVK"))
+
+
+def criar_icone_perfil(pai, nome, fundo, tamanho=28):
+    icone, _ = dados_visuais_perfil(nome)
+    fonte = ("Segoe UI", 18, "bold")
+    if icone is not None:
+        return tk.Label(pai, text=icone, font=fonte,
+                        bg=fundo, fg=COR_TEXTO)
+    # Preserva o glifo da batata e recorta uma mordida na borda direita.
+    desenho = tk.Canvas(pai, width=tamanho, height=tamanho, bg=fundo,
+                        highlightthickness=0)
+    if nome.casefold() == "original":
+        # Black Spirit arredondado, inspirado na referencia, em preto e branco.
+        escala = tamanho / 28
+        pontos = (14, 2, 20, 3, 23, 8, 25, 17, 25, 22,
+                  22, 25, 16, 27, 9, 26, 4, 23, 3, 19, 5, 8, 8, 3)
+        desenho.create_polygon(*(valor * escala for valor in pontos), smooth=True,
+                               fill="", outline=COR_TEXTO, width=1)
+        # Marca angular em espiral na testa, olhos pontuais e boca discreta.
+        marca = (14, 3.5, 17.8, 7.3, 14, 11.1, 10.2, 7.3,
+                 12.1, 5.4, 14.4, 7.7, 15.3, 6.8, 13, 4.5)
+        desenho.create_line(*(valor * escala for valor in marca),
+                            fill=COR_TEXTO, width=1.15 * escala,
+                            capstyle="butt", joinstyle="miter")
+        for x in (9, 19):
+            desenho.create_oval((x - 0.8) * escala, 12 * escala,
+                                (x + 0.8) * escala, 13.6 * escala,
+                                fill=COR_TEXTO, outline="")
+        desenho.create_line(13.4 * escala, 15 * escala, 14.6 * escala, 15 * escala,
+                            fill=COR_TEXTO, width=escala)
+        return desenho
+    desenho.create_text(tamanho / 2, tamanho / 2, text="🥔", font=fonte,
+                        fill=COR_TEXTO)
+    escala = tamanho / 28
+    for x, y, raio in ((22, 10, 3.5), (21, 14, 3.5), (22, 18, 3.5)):
+        desenho.create_oval((x - raio) * escala, (y - raio) * escala,
+                            (x + raio) * escala, (y + raio) * escala,
+                            fill=fundo, outline="")
+    # Limpa tambem a borda externa entre os recortes para nao deixar restos do glifo.
+    limpeza = (23.5, 6.8, 21, 6.8, 19, 8.2, 18.5, 10,
+               19.2, 11.1, 17.8, 12.4, 17.5, 14,
+               18.4, 15.4, 18.5, 17.3, 19.6, 19.8, 22, 21.3,
+               28, 21.3, 28, 6.8)
+    desenho.create_polygon(*(valor * escala for valor in limpeza),
+                           fill=fundo, outline="")
+    # Contornos internos recortados em pequenos arcos, como marcas de dentes.
+    for pontos_mordida in (
+        (23.5, 6.8, 21, 6.8, 19, 8.2, 18.5, 10,
+         19.2, 11.1, 17.8, 12.4, 17.5, 14,
+         18.4, 15.4, 18.5, 17.3, 19.6, 19.8, 22, 21.3),
+    ):
+        desenho.create_line(*(valor * escala for valor in pontos_mordida),
+                            fill=COR_TEXTO, width=1.2 * escala,
+                            smooth=True, splinesteps=16, capstyle="round")
+    return desenho
+
+
+def exibir_popup(titulo, mensagem, tipo="info", perfil=None):
+    """Janela modal independente, com o tema e a barra personalizada do app."""
+    fundo, barra, texto = COR_FUNDO, COR_FUNDO_SECUNDARIO, COR_TEXTO
+    resultado = False if tipo == "confirmacao" else "ok"
+    foco_anterior = janela.focus_get()
+    dialogo = tk.Toplevel(janela, bg=fundo)
+    dialogo.attributes("-alpha", 0.0)
+    dialogo.withdraw()
+    dialogo.title(titulo)
+    dialogo.transient(janela)
+    dialogo.overrideredirect(True)
+    dialogo.resizable(False, False)
+    dialogo.configure(bg=fundo, highlightbackground=COR_BORDA, highlightthickness=1)
+
+    def fechar(valor=None):
+        nonlocal resultado
+        if valor is not None:
+            resultado = valor
+        dialogo.grab_release()
+        dialogo.destroy()
+
+    topo = tk.Frame(dialogo, bg=barra, height=34)
+    topo.pack(fill="x")
+    topo.pack_propagate(False)
+    legenda = tk.Label(topo, text=titulo, font=("Segoe UI", 10),
+                       bg=barra, fg=texto, anchor="w")
+    legenda.pack(side="left", fill="x", expand=True, padx=10)
+    fechar_botao = tk.Button(topo, text="×", font=("Segoe UI", 16),
+                            bg=barra, fg=texto, activebackground=COR_HOVER_FECHAR,
+                            activeforeground="#ffffff", relief="flat", bd=0,
+                            width=3, command=fechar)
+    fechar_botao.pack(side="right", fill="y")
+    fechar_botao.bind("<Enter>", lambda evento: fechar_botao.config(bg=COR_HOVER_FECHAR))
+    fechar_botao.bind("<Leave>", lambda evento: fechar_botao.config(bg=barra))
+    arraste = [0, 0]
+
+    def iniciar_arraste(evento):
+        arraste[:] = [evento.x_root - dialogo.winfo_rootx(), evento.y_root - dialogo.winfo_rooty()]
+
+    def mover(evento):
+        x = max(0, evento.x_root - arraste[0])
+        y = max(0, evento.y_root - arraste[1])
+        dialogo.geometry(f"+{x}+{y}")
+
+    for widget in (topo, legenda):
+        widget.bind("<ButtonPress-1>", iniciar_arraste)
+        widget.bind("<B1-Motion>", mover)
+
+    conteudo = tk.Frame(dialogo, bg=fundo, padx=24, pady=20)
+    conteudo.pack(fill="both", expand=True)
+    simbolo, cor = {"sucesso": ("✓", COR_SUCESSO), "erro": ("⊗", COR_ERRO),
+                    "aviso": ("⚠", "#f0cb70" if TEMA_ESCURO else "#805500"),
+                    "confirmacao": ("⚠", texto)
+                    }.get(tipo, ("ⓘ", texto))
+    cabecalho = tk.Frame(conteudo, bg=fundo)
+    cabecalho.pack(fill="x", pady=(0, 14))
+    tk.Label(cabecalho, text=simbolo, font=("Segoe UI Symbol", 18),
+             bg=fundo, fg=cor).pack(side="left", padx=(0, 10))
+    tk.Label(cabecalho, text=titulo, font=("Segoe UI", 12, "bold"),
+             bg=fundo, fg=cor, wraplength=380, justify="left").pack(side="left")
+    if perfil is not None:
+        linha_perfil = tk.Frame(conteudo, bg=fundo)
+        linha_perfil.pack(fill="x", pady=(0, 12))
+        criar_icone_perfil(linha_perfil, perfil, fundo).pack(side="left")
+        tk.Label(linha_perfil, text=f"Perfil: {nome_perfil_exibicao(perfil)}", font=("Segoe UI", 11),
+                 fg=texto, bg=fundo).pack(side="left", padx=(8, 0))
+    # Mensagens longas continuam acessiveis sem ultrapassar a altura da tela.
+    largura = min(420, max(220, janela.winfo_screenwidth() - 100))
+    import textwrap
+    linhas = sum(max(1, len(textwrap.wrap(linha, width=48))) for linha in mensagem.split("\n"))
+    limite_linhas = max(3, min(16, (min(janela.winfo_screenheight(), janela.winfo_height()) - 280) // 22))
+    if linhas > limite_linhas:
+        area = tk.Frame(conteudo, bg=fundo)
+        area.pack(fill="both", expand=True, pady=(0, 20))
+        corpo = tk.Text(area, width=48, height=limite_linhas, wrap="word",
+                        font=("Segoe UI", 10), bg=fundo, fg=texto, relief="flat",
+                        highlightthickness=0, selectbackground=COR_BOTAO_ATIVO,
+                        selectforeground=texto)
+        rolagem = tk.Scrollbar(area, command=corpo.yview, bg=barra, troughcolor=fundo)
+        corpo.configure(yscrollcommand=rolagem.set)
+        rolagem.pack(side="right", fill="y")
+        corpo.pack(side="left", fill="both", expand=True)
+        corpo.insert("1.0", mensagem)
+        corpo.configure(state="disabled")
+    else:
+        tk.Label(conteudo, text=mensagem, font=("Segoe UI", 11), fg=texto, bg=fundo,
+                 justify="left", wraplength=largura).pack(anchor="w", pady=(0, 20))
+    botoes = tk.Frame(conteudo, bg=fundo)
+    botoes.pack(fill="x")
+
+    def botao(texto_botao, valor):
+        controle = tk.Button(botoes, text=texto_botao, command=lambda: fechar(valor),
+                             font=("Segoe UI", 10), bg=COR_BOTAO, fg=COR_BOTAO_TEXTO,
+                             activebackground=COR_BOTAO_ATIVO, activeforeground=texto,
+                             relief="flat", bd=0, padx=18, pady=7, cursor="hand2")
+        controle.pack(side="right", padx=(8, 0))
+        return controle
+
+    if tipo == "confirmacao":
+        foco = botao("Não", False)
+        botao("Sim", True)
+    else:
+        foco = botao("OK", "ok")
+    def tecla_confirmar(evento):
+        (evento.widget if isinstance(evento.widget, tk.Button) else foco).invoke()
+        return "break"
+
+    def tecla_fechar(evento):
+        fechar()
+        return "break"
+
+    controles = []
+
+    def proximo_controle(evento, direcao):
+        indice = controles.index(evento.widget) if evento.widget in controles else 0
+        controles[(indice + direcao) % len(controles)].focus_set()
+        return "break"
+
+    def vincular_teclas(widget):
+        if isinstance(widget, (tk.Button, tk.Text)):
+            controles.append(widget)
+        widget.bind("<Return>", tecla_confirmar)
+        widget.bind("<Escape>", tecla_fechar)
+        widget.bind("<Alt-F4>", tecla_fechar)
+        widget.bind("<Tab>", lambda evento: proximo_controle(evento, 1))
+        widget.bind("<Shift-Tab>", lambda evento: proximo_controle(evento, -1))
+        widget.bind("<ISO_Left_Tab>", lambda evento: proximo_controle(evento, -1))
+        for filho in widget.winfo_children():
+            vincular_teclas(filho)
+
+    vincular_teclas(dialogo)
+    dialogo.protocol("WM_DELETE_WINDOW", fechar)
+    dialogo.update_idletasks()
+    x = janela.winfo_rootx() + (janela.winfo_width() - dialogo.winfo_reqwidth()) // 2
+    y = janela.winfo_rooty() + (janela.winfo_height() - dialogo.winfo_reqheight()) // 2
+    x = max(0, min(x, janela.winfo_screenwidth() - dialogo.winfo_reqwidth()))
+    y = max(0, min(y, janela.winfo_screenheight() - dialogo.winfo_reqheight() - 40))
+    dialogo.geometry(f"+{x}+{y}")
+    dialogo.deiconify()
+    dialogo.wait_visibility()
+    dialogo.update_idletasks()
+    dialogo.attributes("-alpha", 1.0)
+    dialogo.lift()
+    dialogo.grab_set()
+    foco.focus_set()
+    janela.wait_window(dialogo)
+    if foco_anterior is not None and foco_anterior.winfo_exists():
+        foco_anterior.focus_set()
+    else:
+        janela.focus_set()
+    return resultado
+
+
+class DialogosApp:
+    @staticmethod
+    def showinfo(titulo, mensagem):
+        return exibir_popup(titulo, mensagem)
+
+    @staticmethod
+    def showerror(titulo, mensagem):
+        return exibir_popup(titulo, mensagem, "erro")
+
+    @staticmethod
+    def showwarning(titulo, mensagem):
+        return exibir_popup(titulo, mensagem, "aviso")
+
+    @staticmethod
+    def askyesno(titulo, mensagem):
+        return exibir_popup(titulo, mensagem, "confirmacao")
+
+
+messagebox = DialogosApp()
+
+
+def mostrar_sucesso_perfil(nome_modo):
+    exibir_popup("Perfil aplicado com sucesso", "Você já pode abrir o Black Desert.",
+                 "sucesso", perfil=nome_modo)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def aplicar_perfil_gerenciado(pasta_bin64, arquivo_origem):
+    return apply_profile(pasta_bin64, arquivo_origem, PASTA_BIN64_PROGRAMA)
+
+
+def remover_perfil_gerenciado(pasta_bin64):
+    return remove_dxvk(pasta_bin64)
+
+
 def trocar_modo(nome_modo):
+    if nome_modo.casefold() == "original":
+        desinstalar()
+        return
     try:
         if not PASTA_BDO:
             raise Exception(
@@ -701,61 +985,9 @@ def trocar_modo(nome_modo):
         if not permitir_alteracao_com_jogo_fechado():
             return
 
-        backup_dxvk = None
-        if os.path.isfile(arquivo_destino):
-            backup_dxvk = arquivo_destino + ".bdm_backup"
-            shutil.copy2(arquivo_destino, backup_dxvk)
+        aplicar_perfil_gerenciado(pasta_bin64_bdo, arquivo_origem)
 
-        dlls_aplicadas = []
-
-        try:
-            shutil.copy2(arquivo_origem, arquivo_destino)
-            dlls_aplicadas, dlls_existentes = aplicar_dlls(pasta_bin64_bdo)
-        except Exception:
-            for dll in dlls_aplicadas:
-                caminho = os.path.join(pasta_bin64_bdo, dll)
-                try:
-                    if os.path.isfile(caminho):
-                        os.remove(caminho)
-                except OSError:
-                    pass
-
-            try:
-                if backup_dxvk:
-                    shutil.copy2(backup_dxvk, arquivo_destino)
-                elif os.path.isfile(arquivo_destino):
-                    os.remove(arquivo_destino)
-            except OSError:
-                pass
-
-            raise
-        finally:
-            if backup_dxvk and os.path.isfile(backup_dxvk):
-                try:
-                    os.remove(backup_dxvk)
-                except OSError:
-                    pass
-
-        mensagem = (
-            f"Modo '{nome_modo}' aplicado com sucesso!\n\n"
-            f"Arquivo aplicado:\n• {NOME_ARQUIVO}"
-        )
-
-        if dlls_aplicadas:
-            mensagem += "\n\nDLLs aplicadas ao BDO:\n"
-            for dll in dlls_aplicadas:
-                mensagem += f"• {dll}\n"
-        else:
-            mensagem += (
-                "\n\nNenhuma DLL precisou ser aplicada.\n"
-                "Todas as DLLs já estavam presentes no BDO."
-            )
-
-        if dlls_existentes:
-            mensagem += f"\n\n{len(dlls_existentes)} DLL(s) já estavam presentes no BDO."
-
-        messagebox.showinfo("BDO Mode Manager", mensagem)
-        atualizar_modo_instalado()
+        mostrar_sucesso_perfil(nome_modo)
 
     except PermissionError:
         messagebox.showerror(
@@ -772,6 +1004,8 @@ def trocar_modo(nome_modo):
             f"Não foi possível aplicar o modo '{nome_modo}'.\n\n"
             f"Detalhes do erro:\n\n{erro}"
         )
+    finally:
+        atualizar_modo_instalado()
 
 
 # ============================================================
@@ -779,6 +1013,7 @@ def trocar_modo(nome_modo):
 # ============================================================
 
 def desinstalar():
+    atualizar_painel = True
     try:
         if not PASTA_BDO:
             raise Exception("A pasta do Black Desert não foi definida.")
@@ -792,43 +1027,37 @@ def desinstalar():
             return
 
         confirmar = messagebox.askyesno(
-            "BDO Mode Manager - Desinstalar",
-            "Isso irá remover da bin64 do BDO:\n\n"
-            "• dxvk.conf\n"
-            "• Todas as DLLs presentes na bin64 do BDO Mode Manager\n\n"
-            "Deseja continuar?"
+            "Aplicar perfil Original",
+            "Deseja voltar ao visual original do Black Desert?\n\n"
+            "O DXVK e o perfil aplicado serão removidos. "
+            "O jogo voltará a usar o DirectX original. Você poderá aplicar "
+            "um perfil novamente quando quiser."
         )
 
         if not confirmar:
+            atualizar_painel = False
             return
 
         # Verifica novamente caso o jogo tenha aberto durante a confirmação.
         if not permitir_alteracao_com_jogo_fechado():
             return
 
-        removidos = []
-
-        arquivo_dxvk = os.path.join(pasta_bin64_bdo, NOME_ARQUIVO)
-        if os.path.isfile(arquivo_dxvk):
-            os.remove(arquivo_dxvk)
-            removidos.append(NOME_ARQUIVO)
-
-        dlls = listar_dlls_programa()
-        for nome_dll in dlls:
-            caminho = os.path.join(pasta_bin64_bdo, nome_dll)
-            if os.path.isfile(caminho):
-                os.remove(caminho)
-                removidos.append(nome_dll)
+        removidos = remover_perfil_gerenciado(pasta_bin64_bdo)
 
         if removidos:
-            mensagem = "Desinstalação concluída!\n\nArquivos removidos:\n"
-            for arquivo in removidos:
-                mensagem += f"• {arquivo}\n"
+            titulo = "Perfil Original aplicado com sucesso"
+            mensagem = (
+                "O DXVK e o perfil aplicado foram removidos.\n\n"
+                "Você já pode abrir o Black Desert com o DirectX original."
+            )
         else:
-            mensagem = "Nenhum arquivo precisou ser removido."
+            titulo = "O jogo já está no modo Original"
+            mensagem = (
+                "Não foi encontrada uma configuração do DXVK para remover.\n\n"
+                "Você já pode abrir o Black Desert."
+            )
 
-        messagebox.showinfo("BDO Mode Manager", mensagem)
-        atualizar_modo_instalado()
+        messagebox.showinfo(titulo, mensagem)
 
     except PermissionError:
         messagebox.showerror(
@@ -841,6 +1070,9 @@ def desinstalar():
             "BDO Mode Manager - Erro",
             f"Não foi possível desinstalar.\n\nDetalhes do erro:\n\n{erro}"
         )
+    finally:
+        if atualizar_painel:
+            atualizar_modo_instalado()
 
 
 # ============================================================
@@ -851,29 +1083,28 @@ def criar_botoes_modos():
     for widget in frame_modos.winfo_children():
         widget.destroy()
 
-    modos = listar_modos()
+    modos = ["Original"] + [nome for nome in listar_modos() if nome.casefold() != "original"]
     atual = identificar_modo_instalado()
     if not modos:
         tk.Label(frame_modos, text="Nenhum perfil encontrado em game_modes/.",
                  bg=COR_FUNDO, fg=COR_TEXTO_SECUNDARIO).pack(pady=12)
         return
 
-    descricoes = {
-        "batata": ("🥔", "Texturas simplificadas para priorizar o desempenho"),
-        "normal": ("🖼", "Qualidade gráfica original, usando DXVK/Vulkan no lugar do DirectX"),
-    }
     for nome in modos:
         ativo = nome == atual
-        icone, descricao = descricoes.get(nome.lower(), ("⚙", "Perfil personalizado do DXVK"))
+        _, descricao = dados_visuais_perfil(nome)
         cor = COR_FUNDO_SECUNDARIO
         borda = COR_SUCESSO if ativo else COR_BORDA
         card = tk.Frame(frame_modos, bg=cor, highlightbackground=borda,
                         highlightcolor=borda, highlightthickness=1)
         card.pack(fill="x", pady=(0, 10))
         card.columnconfigure(0, weight=1)
-        titulo_card = tk.Label(card, text=f"{icone}  {nome}", font=("Segoe UI", 13, "bold"),
+        cabecalho = tk.Frame(card, bg=cor)
+        cabecalho.grid(row=0, column=0, sticky="ew", padx=14, pady=(12, 3))
+        criar_icone_perfil(cabecalho, nome, cor).pack(side="left", padx=(0, 8))
+        titulo_card = tk.Label(cabecalho, text=nome_perfil_exibicao(nome), font=("Segoe UI", 13, "bold"),
                                bg=cor, fg=COR_TEXTO, anchor="w")
-        titulo_card.grid(row=0, column=0, sticky="ew", padx=14, pady=(12, 3))
+        titulo_card.pack(side="left", fill="x", expand=True)
         resumo = tk.Label(card, text=descricao, font=("Segoe UI", 9),
                           bg=cor, fg=COR_TEXTO_SECUNDARIO, anchor="w",
                           justify="left", wraplength=310)
@@ -887,6 +1118,24 @@ def criar_botoes_modos():
                          padx=10, pady=7, cursor="hand2",
                          command=lambda modo=nome: trocar_modo(modo))
         acao.grid(row=0, column=1, rowspan=2, padx=(0, 14))
+    tk.Label(frame_modos,
+             text="Batata, Semi Batata e DXVK - Normal usam Vulkan.\nOriginal usa o DirectX do jogo, sem DXVK.",
+             font=("Segoe UI", 9), bg=COR_FUNDO, fg=COR_TEXTO_SECUNDARIO,
+             anchor="w", justify="left").pack(fill="x", pady=(0, 4))
+    janela.after_idle(ajustar_altura_perfis)
+
+
+def ajustar_altura_perfis():
+    """Reserva espaco para quatro cards, mantendo rolagem para perfis adicionais."""
+    janela.update_idletasks()
+    altura_cards = frame_modos.winfo_reqheight()
+    if len(listar_modos()) > 3:
+        return
+    altura = janela.winfo_height() + max(0, altura_cards + 8 - canvas_modos.winfo_height())
+    altura = min(altura, janela.winfo_screenheight() - 80)
+    if altura > janela.winfo_height():
+        y = max(0, min(janela.winfo_y(), janela.winfo_screenheight() - altura - 60))
+        janela.geometry(f"{janela.winfo_width()}x{altura}+{janela.winfo_x()}+{y}")
 
 def minimizar_janela():
     # Minimiza sem recriar o estilo da janela ou perder o botão na barra.
@@ -1012,6 +1261,8 @@ def configurar_moldura_nativa(user32, hwnd):
     user32.CallWindowProcW.argtypes = [ctypes.c_void_p, wintypes.HWND,
                                       wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
     user32.CallWindowProcW.restype = resultado_tipo
+    user32.IsIconic.argtypes = [wintypes.HWND]
+    user32.IsIconic.restype = wintypes.BOOL
 
     def procedimento(hwnd_atual, mensagem, wparam, lparam):
         if mensagem == 0x8001:  # Pedido de ativação de uma segunda abertura.
@@ -1021,6 +1272,11 @@ def configurar_moldura_nativa(user32, hwnd):
             return 0
         if mensagem == 0x0083:  # WM_NCCALCSIZE: toda a janela é área de conteúdo.
             return 0
+        if mensagem == 0x0086 and not user32.IsIconic(hwnd_atual):  # WM_NCACTIVATE
+            # A abertura de um popup muda o foco da janela principal. lParam=-1
+            # preserva a ativacao sem redesenhar a moldura nativa sobre a barra Tk.
+            return user32.CallWindowProcW(
+                _procedimento_original, hwnd_atual, mensagem, wparam, -1)
         return user32.CallWindowProcW(
             _procedimento_original, hwnd_atual, mensagem, wparam, lparam)
 
@@ -1155,10 +1411,11 @@ if os.path.isfile(CAMINHO_ICONE):
     janela.iconbitmap(default=CAMINHO_ICONE)
 
 largura_janela = 520
-altura_janela = 600
+altura_janela = 800
 
 largura_tela = janela.winfo_screenwidth()
 altura_tela = janela.winfo_screenheight()
+altura_janela = min(altura_janela, altura_tela - 80)
 
 pos_x = (largura_tela - largura_janela) // 2
 pos_y = (altura_tela - altura_janela) // 2
@@ -1166,7 +1423,7 @@ pos_y = (altura_tela - altura_janela) // 2
 janela.geometry(f"{largura_janela}x{altura_janela}+{pos_x}+{pos_y}")
 
 janela.resizable(True, True)
-janela.minsize(520, 600)
+janela.minsize(520, min(800, altura_tela - 80))
 janela.overrideredirect(True)
 janela.configure(bg=COR_FUNDO)
 
@@ -1315,18 +1572,6 @@ modo_label.pack(fill="x", pady=(18, 10))
 # O rodapé fica visível mesmo quando há vários perfis.
 rodape = tk.Frame(conteudo, bg=COR_FUNDO)
 rodape.pack(side="bottom", fill="x", pady=(8, 0))
-tk.Label(rodape, text="Ambos os perfis padrão utilizam Vulkan via DXVK.",
-         font=("Segoe UI", 9), bg=COR_FUNDO, fg=COR_TEXTO_SECUNDARIO,
-         anchor="w").pack(fill="x", pady=(0, 10))
-botao_desinstalar = tk.Button(rodape, text="Remover DXVK", command=desinstalar, state="disabled",
-                              font=("Segoe UI", 10, "bold"), bg=COR_BOTAO, fg=COR_TEXTO,
-                              activebackground=COR_BOTAO_ATIVO,
-                              activeforeground=COR_TEXTO, relief="flat", bd=0,
-                              highlightbackground=COR_BORDA, highlightthickness=1,
-                              padx=12, pady=7, cursor="hand2")
-botao_desinstalar.pack(anchor="e")
-
-
 class Tooltip:
     def __init__(self, widget, texto):
         self.widget = widget
@@ -1346,7 +1591,8 @@ class Tooltip:
 
     def mostrar(self):
         self.agendamento = None
-        self.popup = tk.Toplevel(self.widget)
+        self.popup = tk.Toplevel(self.widget, bg=COR_FUNDO_SECUNDARIO)
+        self.popup.attributes("-alpha", 0.0)
         self.popup.withdraw()
         self.popup.overrideredirect(True)
         tk.Label(self.popup, text=self.texto, justify="left", wraplength=310,
@@ -1358,6 +1604,8 @@ class Tooltip:
         y = max(0, self.widget.winfo_rooty() - self.popup.winfo_reqheight() - 8)
         self.popup.geometry(f"+{x}+{y}")
         self.popup.deiconify()
+        self.popup.update_idletasks()
+        self.popup.attributes("-alpha", 1.0)
 
     def ocultar(self, event=None):
         if self.agendamento is not None:
@@ -1368,11 +1616,6 @@ class Tooltip:
             self.popup = None
 
 
-tooltip_remover = Tooltip(botao_desinstalar,
-    "Remove os arquivos do DXVK e a configuração do perfil da pasta do jogo, "
-    "permitindo que ele volte a usar o DirectX original.\n\n"
-    "Feche o jogo antes de remover. Você poderá confirmar ou cancelar "
-    "ao clicar no botão.")
 
 # Lista rolável para acomodar perfis personalizados.
 lista = tk.Frame(conteudo, bg=COR_FUNDO)
@@ -1449,7 +1692,6 @@ def iniciar_busca_bdo():
     global BUSCA_EM_ANDAMENTO
     BUSCA_EM_ANDAMENTO = True
     botao_selecionar.config(state="disabled")
-    botao_desinstalar.config(state="disabled")
     status_var.set("Localizando a instalação do Black Desert…")
     status_label.config(fg=COR_TEXTO_SECUNDARIO)
     modo_var.set("Aguardando a localização do jogo…")
