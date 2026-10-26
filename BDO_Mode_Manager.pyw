@@ -13,6 +13,7 @@ import subprocess
 import uuid
 import threading
 import queue
+import colorsys
 from tkinter import ttk
 from game_installation import apply_profile, remove_dxvk, cleanup_for_uninstall
 import app_update
@@ -1029,6 +1030,59 @@ def iniciar_tarefa_atualizacao(tipo, manual):
     janela.after(100, acompanhar_atualizacao, tipo, resultados, manual)
 
 
+class VersaoEasterEgg:
+    def __init__(self, versao, frase):
+        self.versao = versao
+        self.frase = frase
+        self.texto_original = versao.cget("text")
+        self.cliques = 0
+        self.tom = 0.0
+        self.animacao = None
+        self.expiracao = None
+        self.contagem = None
+        versao.bind("<Button-1>", self.clicar)
+        versao.bind("<Destroy>", self.limpar)
+
+    def clicar(self, evento=None):
+        if self.contagem is not None:
+            self.versao.after_cancel(self.contagem)
+        self.cliques += 1
+        self.contagem = self.versao.after(900, self.zerar_cliques)
+        if self.cliques in (3, 20):
+            if self.cliques == 20:
+                self.versao.config(text="Volei, BDO e fazer live")
+            if self.expiracao is not None:
+                self.versao.after_cancel(self.expiracao)
+            self.expiracao = self.versao.after(8000, self.restaurar)
+            if self.animacao is None:
+                self.animar()
+        if self.cliques >= 20:
+            self.cliques = 0
+
+    def zerar_cliques(self):
+        self.cliques = 0
+        self.contagem = None
+
+    def animar(self):
+        rgb = colorsys.hsv_to_rgb(self.tom, 0.8, 1.0 if TEMA_ESCURO else 0.7)
+        cor = "#" + "".join(f"{round(canal * 255):02x}" for canal in rgb)
+        self.versao.config(fg=cor)
+        self.frase.config(fg=cor)
+        self.tom = (self.tom + 0.025) % 1.0
+        self.animacao = self.versao.after(70, self.animar)
+
+    def limpar(self, evento=None):
+        for nome in ("animacao", "expiracao", "contagem"):
+            timer = getattr(self, nome)
+            if timer is not None:
+                self.versao.after_cancel(timer)
+                setattr(self, nome, None)
+
+    def restaurar(self):
+        self.limpar()
+        self.cliques = 0
+        self.versao.config(text=self.texto_original, fg=COR_TEXTO_SECUNDARIO)
+        self.frase.config(text="", fg=COR_TEXTO_SECUNDARIO)
 
 
 def verificar_atualizacao_automatica():
@@ -1699,6 +1753,11 @@ linha_versao.pack(fill="x")
 label_versao = tk.Label(linha_versao, text=f"Versão {VERSAO_APLICATIVO}",
                         font=("Segoe UI", 9), bg=COR_FUNDO, fg=COR_TEXTO_SECUNDARIO)
 label_versao.pack(side="left")
+frase_versao = tk.Label(linha_versao, text="", font=("Segoe UI", 9, "bold"),
+                        bg=COR_FUNDO, fg=COR_TEXTO_SECUNDARIO)
+frase_versao.pack(side="left", padx=(14, 0))
+easter_egg_versao = VersaoEasterEgg(label_versao, frase_versao)
+
 atualizacao_var = tk.StringVar(value="")
 tk.Label(informacoes_versao, textvariable=atualizacao_var, font=("Segoe UI", 9),
          bg=COR_FUNDO, fg=COR_TEXTO_SECUNDARIO, anchor="w", wraplength=260).pack(
