@@ -1,6 +1,6 @@
-﻿# 🎮 BDO Mode Manager
+# 🎮 BDO Mode Manager
 
-Aplicativo para Windows que gerencia os perfis **Normal** e **Batata** do Black Desert Online com DXVK, uma camada que traduz DirectX 11 para Vulkan.
+Aplicativo para Windows com quatro perfis para o Black Desert Online: **Batata**, **Semi Batata**, **DXVK - Normal** e **Original**. Os três primeiros usam DXVK, uma camada que traduz DirectX 11 para Vulkan; Original remove essa camada para restaurar o DirectX do jogo.
 
 **A distribuição atual é um instalador `.exe`. Você não precisa instalar Python, Tkinter nem baixar DLLs separadamente:** os componentes necessários ao gerenciador já acompanham o pacote.
 
@@ -30,14 +30,16 @@ Python é necessário apenas para trabalhar com o código-fonte ou gerar uma nov
 2. Abra o gerenciador. Ele reutiliza o caminho salvo quando válido; caso contrário, procura o jogo em segundo plano e mostra o andamento da busca.
 3. Se o jogo não for encontrado, use **Alterar pasta** e selecione a pasta de instalação que contém `bin64`.
 4. Clique em **Aplicar** no perfil desejado. Após a confirmação de sucesso, abra o jogo normalmente.
-5. Para remover a camada instalada pelo gerenciador, feche o jogo, clique em **Remover DXVK** e confirme.
+5. Para voltar ao DirectX original do jogo, feche o jogo, clique em **Aplicar** no perfil **Original** e confirme.
 
 | Perfil | O que aplica |
 |---|---|
 | 🥔 **Batata** | Usa DXVK/Vulkan com configurações que reduzem a qualidade visual: LOD de texturas elevado, MSAA desativado e ajustes de tesselação e filtragem anisotrópica. |
-| 🖼️ **Normal** | Usa DXVK/Vulkan sem os ajustes de redução de qualidade do perfil Batata, mantendo as demais opções do seu `dxvk.conf`. |
+| **Semi Batata** | Simplificação mais moderada das texturas, priorizando o desempenho e preservando alguns detalhes. Usa DXVK/Vulkan com LOD +3, adaptado do SEMIPOTATO.nip e validado em jogo. |
+| 🖼️ **DXVK - Normal** | Texturas sem simplificação, usando DXVK/Vulkan. Mantém as demais opções do perfil, incluindo ajustes de desempenho. |
+| **Original** | Visual original do BDO, usando DirectX sem DXVK ou simplificação das texturas. Ao selecionar este perfil, o aplicativo remove o DXVK caso esteja instalado. |
 
-**Normal também usa DXVK.** Para remover essa camada e voltar à renderização original do jogo, use **Remover DXVK**. O ganho de desempenho depende do hardware, do driver e das configurações do jogo.
+**DXVK - Normal também usa Vulkan: ele não restaura a renderização original do BDO.** Para voltar ao DirectX original, aplique **Original**. A ordem na interface é Original, Batata, Semi Batata e DXVK - Normal. O ganho de desempenho depende do hardware, do driver e das configurações do jogo.
 
 O aplicativo impede a aplicação e a remoção enquanto detecta o Black Desert aberto. Se não conseguir verificar os processos, também não altera os arquivos.
 
@@ -48,7 +50,7 @@ O aplicativo impede a aplicação e a remoção enquanto detecta o Black Desert 
 | `BDO Mode Manager.exe` | Aplicativo com interface gráfica. |
 | Runtime Python, Tcl/Tk e bibliotecas auxiliares | Permitem executar o gerenciador sem instalar Python ou Tkinter na máquina. |
 | `bin64/d3d11.dll` e `bin64/dxgi.dll` | DLLs DXVK destinadas à pasta `bin64` do jogo. |
-| `game_modes/Normal/dxvk.conf` e `game_modes/Batata/dxvk.conf` | Configurações dos perfis disponíveis. |
+| `game_modes/Batata/dxvk.conf`, `game_modes/Semi Batata/dxvk.conf` e `game_modes/Normal/dxvk.conf` | Configurações dos perfis disponíveis. DXVK - Normal mantém o nome de pasta `Normal`. |
 | `assets/` | Imagens e ícone do aplicativo. |
 | `README.md`, `LICENSE` e `AVISO-DE-USO.txt` | Instruções, licença e aviso de uso. |
 
@@ -58,13 +60,15 @@ O EXE instalado utiliza os arquivos que o acompanham. Mantenha a pasta de instal
 
 Ao aplicar um perfil, o gerenciador instala seu `dxvk.conf` na pasta `bin64` do jogo e copia as DLLs ausentes. **DLLs que já existem não são sobrescritas.** Os executáveis originais do jogo não são editados.
 
-Durante a aplicação, o `dxvk.conf` anterior recebe um backup temporário. Se ocorrer uma falha, o aplicativo tenta restaurá-lo e remover as DLLs copiadas naquela operação. Esse backup é removido ao final; não é uma cópia permanente da instalação original.
+Durante a aplicação, o gerenciador mantém temporariamente o conteúdo anterior do `dxvk.conf`. Se ocorrer uma falha, tenta restaurá-lo e remover as DLLs copiadas naquela operação. Essa cópia é mantida apenas durante a aplicação; não é um backup permanente da instalação original.
 
-**Remover DXVK** apaga o `dxvk.conf` e os arquivos do jogo com os mesmos nomes das DLLs incluídas no `bin64` do gerenciador, atualmente `d3d11.dll` e `dxgi.dll`. A remoção pode apagar DLLs de mesmo nome que já estavam no jogo antes do uso do aplicativo. Faça uma cópia de segurança da pasta `bin64` original antes do primeiro uso.
+Aplicar **Original** apaga o `dxvk.conf` e os arquivos do jogo com os mesmos nomes das DLLs incluídas no `bin64` do gerenciador, atualmente `d3d11.dll` e `dxgi.dll`. A remoção pode apagar DLLs de mesmo nome que já estavam no jogo antes do uso do aplicativo. Faça uma cópia de segurança da pasta `bin64` original antes do primeiro uso. Original representa o jogo sem DXVK e não possui um `dxvk.conf` próprio. Ele também é identificado na primeira abertura quando não há configuração nem DLLs do DXVK no jogo.
 
 ## 🎨 Perfil ativo e interface
 
 O perfil **Ativo** é identificado pelas opções do `dxvk.conf` instalado, comparadas com os perfis disponíveis. Comentários, ordem das opções, espaços ao redor delas e diferenças de quebra de linha não interferem na identificação.
+
+Original aparece como ativo quando não há `dxvk.conf` nem DLLs com os nomes gerenciados pelo aplicativo na pasta do jogo. DLLs sem configuração não são identificadas como Original.
 
 Quando não há correspondência única, a interface informa se a configuração está ausente, personalizada ou desconhecida, ilegível ou inválida, ou se existem perfis equivalentes. Essa identificação não confirma que o jogo esteja renderizando com Vulkan.
 
@@ -82,9 +86,13 @@ O caminho do jogo é salvo por usuário em:
 
 Esse arquivo fica separado da instalação e é preservado nas atualizações e na desinstalação. Quando ainda não existe uma configuração nesse local, o aplicativo tenta importar um `config.json` antigo ao lado do executável. Se a versão antiga estava em outra pasta, pode ser necessário selecionar o jogo novamente.
 
-Para atualizar, feche o gerenciador e execute o instalador da nova versão, escolhendo a pasta de destino desejada.
+O gerenciador consulta novas versões estáveis no GitHub em segundo plano ao abrir. Você também pode usar **Verificar atualização**. Quando houver uma versão nova, clique em **Atualizar para X.Y.Z** e confirme. O aplicativo baixa o instalador oficial, confere o SHA-256 publicado e abre o assistente de instalação. O gerenciador só fecha após o Windows aceitar a abertura do instalador. Autorize a solicitação de administrador e conclua as etapas e o aceite no assistente. Não há instalação silenciosa.
 
-Para desinstalar, use a opção do Windows para remover aplicativos. A desinstalação solicita permissão de administrador e remove os arquivos e atalhos do gerenciador, mas **não remove o DXVK do jogo**. Se desejar removê-lo, use **Remover DXVK** no aplicativo antes de desinstalar.
+O instalador reutiliza a pasta do aplicativo instalado, e as configurações pessoais permanecem em `%LOCALAPPDATA%\BDOModeManager`. Atualizar o aplicativo não reaplica perfis nem modifica automaticamente o jogo. Se a consulta ou o download falhar, o app continua aberto e permite tentar novamente. O download precisa estar completo e passar na verificação de integridade; a verificação é repetida antes da execução. Como alternativa, você pode baixar a release oficial e executar o instalador manualmente.
+
+Para desinstalar, use a opção do Windows para remover aplicativos e feche o Black Desert e o gerenciador. O desinstalador solicita permissão de administrador, consulta as pastas do BDO salvas nas configurações dos usuários e verifica sua `bin64`. Se encontrar `dxvk.conf`, `d3d11.dll` ou `dxgi.dll`, apaga esses itens antes de remover o gerenciador. Isso também funciona para instalações antigas, sem exigir um registro de propriedade dos arquivos. Outros arquivos do jogo são preservados. Arquivos com esses três nomes são removidos mesmo que já existissem antes do uso do aplicativo.
+
+Componentes já ausentes e pastas do jogo removidas são aceitos. Se o jogo estiver aberto, o desinstalador pede que seja fechado. Erros de permissão, configuração inválida ou falha na limpeza interrompem a desinstalação, com opção de tentar novamente; os arquivos do aplicativo permanecem disponíveis para a nova tentativa. Se a pasta do jogo tiver mudado, atualize-a no gerenciador antes de desinstalar.
 
 ## 🔧 Problemas comuns
 

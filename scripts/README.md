@@ -67,4 +67,20 @@ O build atual não assina o aplicativo nem o instalador. Uma distribuição assi
 
 Os perfis são subpastas de `game_modes/` contendo um `dxvk.conf`. Para adicionar um perfil, crie essa estrutura e reabra o aplicativo. Para alterar um perfil existente, edite seu arquivo e aplique-o novamente. A pasta instalada em Arquivos de Programas pode exigir permissão de administrador para editar esses arquivos.
 
+## Atualizador e validação da distribuição
+
+`app_update.py` consulta releases estáveis do repositório público, valida os nomes e
+endereços dos assets e compara versões numericamente. O download usa HTTPS e valida
+tamanho e SHA-256 antes da execução. A versão empacotada é gerada pelo `.spec` a partir
+de `BDO_BUILD_VERSION` (ou `VERSION`), para coincidir com a versão do instalador.
+Não é necessário configurar token GitHub no computador do usuário.
+
+O fluxo da interface usa threads para rede e disco e uma fila para atualizar widgets
+na thread Tk. O instalador continua interativo. O app permanece aberto se a abertura
+do instalador falhar ou a autorização do Windows for cancelada.
+
+Os testes de rede e execução usam respostas e chamadas simuladas, sem instalar uma
+versão durante a suíte. Ao gerar o `.exe`, execute também o roteiro de
+[validação do executável e instalador](../docs/validacao-exe.md).
+
 A comparação de perfis ignora comentários, linhas vazias, ordem das opções, espaços ao redor das opções, BOM UTF-8 e diferenças LF/CRLF. Os valores `True`/`true`, `False`/`false` e `Auto`/`auto` são equivalentes; diferenças nos demais valores permanecem relevantes. Perfis com as mesmas opções são informados como equivalentes, sem escolher arbitrariamente um perfil ativo.
