@@ -15,6 +15,7 @@ import threading
 import queue
 from tkinter import ttk
 from game_installation import apply_profile, remove_dxvk, cleanup_for_uninstall
+import app_update
 
 
 def adquirir_instancia_unica(nome="Local\\BDOModeManager.SingleInstance"):
@@ -111,6 +112,16 @@ PASTA_DADOS = os.path.join(
     os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local"),
     "BDOModeManager")
 ARQUIVO_CONFIG = os.path.join(PASTA_DADOS, "config.json")
+
+try:
+    with open(os.path.join(PASTA_PROGRAMA, "VERSION"), encoding="utf-8-sig") as arquivo_versao:
+        VERSAO_APLICATIVO = arquivo_versao.read().strip()
+    app_update.version_tuple(VERSAO_APLICATIVO)
+except (OSError, app_update.UpdateError):
+    VERSAO_APLICATIVO = "indisponível"
+
+ESTADO_ATUALIZACAO = {"ocupado": False, "release": None, "download": None}
+
 
 # ============================================================
 # CONFIGURAÇÃO SALVA (PATH DO BDO)
@@ -922,20 +933,127 @@ def mostrar_sucesso_perfil(nome_modo):
                  "sucesso", perfil=nome_modo)
 
 
+def executar_tarefa_atualizacao(tipo, resultados):
+    """A thread de trabalho faz I/O e publica resultados; nunca acessa widgets."""
+    try:
+        if tipo == "consulta":
+            resultado = app_update.check_update(VERSAO_APLICATIVO)
+        elif tipo == "download":
+            resultado = app_update.download_update(
+                ESTADO_ATUALIZACAO["release"], PASTA_DADOS,
+                progress=lambda valor: resultados.put(("progresso", valor)))
+        else:
+            destino = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else None
+            app_update.launch_installer(ESTADO_ATUALIZACAO["download"], destino)
+            resultado = None
+        resultados.put(("concluido", resultado))
+    except Exception as erro:
+        mensagem = str(erro) if isinstance(erro, app_update.UpdateError) else (
+            "Não foi possível concluir a atualização. Verifique a conexão e tente novamente.")
+        resultados.put(("erro", mensagem))
+
+
+def texto_botao_atualizacao():
+    release = ESTADO_ATUALIZACAO["release"]
+    if ESTADO_ATUALIZACAO["download"] is not None:
+        return "Instalar atualização"
+    if release is not None:
+        return f"Atualizar para {release.version}"
+    return "Verificar atualização"
+
+
+def atualizar_visual_botao_atualizacao():
+    disponivel = ESTADO_ATUALIZACAO["release"] is not None
+    fundo = ("#4ade80" if TEMA_ESCURO else "#16733c") if disponivel else COR_BOTAO
+    texto = "#000000" if disponivel else COR_TEXTO
+    hover = ("#86efac" if TEMA_ESCURO else "#115e30") if disponivel else COR_BOTAO_ATIVO
+    botao_atualizar.config(
+        text=texto_botao_atualizacao(), bg=fundo, fg=texto,
+        activebackground=hover, activeforeground=texto, disabledforeground=texto,
+        font=("Segoe UI", 9, "bold" if disponivel else "normal"),
+        highlightbackground=COR_SUCESSO if disponivel else COR_BORDA,
+        highlightcolor=COR_SUCESSO if disponivel else COR_BORDA,
+        highlightthickness=1)
+
+
+def acompanhar_atualizacao(tipo, resultados, manual):
+    # Nao fecha o app nem abre outro modal durante uma confirmacao em andamento.
+    if janela.grab_current() is not None:
+        janela.after(100, acompanhar_atualizacao, tipo, resultados, manual)
+        return
+    while True:
+        try:
+            evento, valor = resultados.get_nowait()
+        except queue.Empty:
+            janela.after(100, acompanhar_atualizacao, tipo, resultados, manual)
+            return
+        if evento == "progresso":
+            atualizacao_var.set(f"Baixando atualização… {valor}%")
+            continue
+        break
+    ESTADO_ATUALIZACAO["ocupado"] = False
+    botao_atualizar.config(state="normal")
+    if evento == "erro":
+        if tipo == "instalacao":
+            # O arquivo pode ter sido removido ou modificado: a nova tentativa baixa de novo.
+            ESTADO_ATUALIZACAO["download"] = None
+        atualizacao_var.set("Não foi possível atualizar. Tente novamente.")
+        atualizar_visual_botao_atualizacao()
+        if manual:
+            messagebox.showerror("Atualização não concluída", valor)
+        return
+    if tipo == "consulta":
+        ESTADO_ATUALIZACAO["release"] = valor
+        atualizacao_var.set(f"Nova versão disponível: {valor.version}" if valor else "Você está na versão mais recente.")
+        atualizar_visual_botao_atualizacao()
+        if manual and valor is None:
+            messagebox.showinfo("Aplicativo atualizado", "Você já está usando a versão mais recente disponível.")
+    elif tipo == "download":
+        ESTADO_ATUALIZACAO["download"] = valor
+        iniciar_tarefa_atualizacao("instalacao", True)
+    else:
+        # O Windows aceitou a abertura; o instalador assume o restante da instalacao.
+        fechar_janela()
+
+
+def iniciar_tarefa_atualizacao(tipo, manual):
+    if ESTADO_ATUALIZACAO["ocupado"]:
+        return
+    ESTADO_ATUALIZACAO["ocupado"] = True
+    botao_atualizar.config(state="disabled")
+    atualizacao_var.set({"consulta": "Verificando atualizações…", "download": "Baixando atualização…",
+                        "instalacao": "Abrindo instalador…"}[tipo])
+    resultados = queue.Queue()
+    threading.Thread(target=executar_tarefa_atualizacao,
+                     args=(tipo, resultados), daemon=True).start()
+    janela.after(100, acompanhar_atualizacao, tipo, resultados, manual)
 
 
 
 
+def verificar_atualizacao_automatica():
+    if VERSAO_APLICATIVO != "indisponível":
+        iniciar_tarefa_atualizacao("consulta", False)
 
 
-
-
-
-
-
-
-
-
+def acionar_atualizacao():
+    if ESTADO_ATUALIZACAO["ocupado"]:
+        return
+    if VERSAO_APLICATIVO == "indisponível":
+        messagebox.showerror("Versão indisponível", "Reinstale o gerenciador para recuperar a identificação da versão.")
+        return
+    if ESTADO_ATUALIZACAO["download"] is not None:
+        iniciar_tarefa_atualizacao("instalacao", True)
+    elif ESTADO_ATUALIZACAO["release"] is not None:
+        versao = ESTADO_ATUALIZACAO["release"].version
+        if messagebox.askyesno("Atualizar aplicativo",
+                              f"Deseja baixar e instalar a versão {versao}?\n\n"
+                              "O gerenciador será fechado quando o instalador abrir. "
+                              "Suas configurações serão preservadas. Conclua a atualização "
+                              "no assistente e autorize o Windows quando solicitado."):
+            iniciar_tarefa_atualizacao("download", True)
+    else:
+        iniciar_tarefa_atualizacao("consulta", True)
 
 
 def aplicar_perfil_gerenciado(pasta_bin64, arquivo_origem):
@@ -1572,6 +1690,27 @@ modo_label.pack(fill="x", pady=(18, 10))
 # O rodapé fica visível mesmo quando há vários perfis.
 rodape = tk.Frame(conteudo, bg=COR_FUNDO)
 rodape.pack(side="bottom", fill="x", pady=(8, 0))
+linha_atualizacao = tk.Frame(rodape, bg=COR_FUNDO)
+linha_atualizacao.pack(fill="x")
+informacoes_versao = tk.Frame(linha_atualizacao, bg=COR_FUNDO)
+informacoes_versao.pack(side="left", fill="x", expand=True)
+linha_versao = tk.Frame(informacoes_versao, bg=COR_FUNDO)
+linha_versao.pack(fill="x")
+label_versao = tk.Label(linha_versao, text=f"Versão {VERSAO_APLICATIVO}",
+                        font=("Segoe UI", 9), bg=COR_FUNDO, fg=COR_TEXTO_SECUNDARIO)
+label_versao.pack(side="left")
+atualizacao_var = tk.StringVar(value="")
+tk.Label(informacoes_versao, textvariable=atualizacao_var, font=("Segoe UI", 9),
+         bg=COR_FUNDO, fg=COR_TEXTO_SECUNDARIO, anchor="w", wraplength=260).pack(
+             fill="x")
+botao_atualizar = tk.Button(linha_atualizacao, text="Verificar atualização",
+                            command=acionar_atualizacao, font=("Segoe UI", 9),
+                            bg=COR_BOTAO, fg=COR_TEXTO, relief="flat", bd=0,
+                            activebackground=COR_BOTAO_ATIVO, activeforeground=COR_TEXTO,
+                            padx=10, pady=7, cursor="hand2")
+botao_atualizar.pack(side="right", padx=(8, 0))
+
+
 class Tooltip:
     def __init__(self, widget, texto):
         self.widget = widget
@@ -1713,4 +1852,5 @@ def inicializar_bdo():
 
 janela.after(0, mostrar_janela)
 janela.after(20, inicializar_bdo)
+janela.after(1500, verificar_atualizacao_automatica)
 janela.mainloop()

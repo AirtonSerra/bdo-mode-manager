@@ -34,9 +34,10 @@ def build(version, iscc=None):
                     str(ROOT / "BDO_Mode_Manager.spec")], cwd=ROOT, check=True,
                    env=dict(os.environ, BDO_BUILD_VERSION=version[1:]))
     bundle = ROOT / "dist/BDO Mode Manager"
-    for name in ("BDO Mode Manager.exe", "assets/bdo-mode-manager-spirit-outline.ico",
+    for name in ("BDO Mode Manager.exe", "VERSION", "assets/bdo-mode-manager-spirit-outline.ico",
                  "assets/bdo-mode-manager-title.png", "bin64/d3d11.dll", "bin64/dxgi.dll",
-                 "game_modes/Normal/dxvk.conf", "game_modes/Batata/dxvk.conf"):
+                 "game_modes/Normal/dxvk.conf", "game_modes/Batata/dxvk.conf",
+                 "game_modes/Semi Batata/dxvk.conf"):
         if not (bundle / name).is_file():
             raise FileNotFoundError(bundle / name)
     if (bundle / "config.json").exists():

@@ -8,6 +8,9 @@ from PyInstaller.utils.win32.versioninfo import (
 
 root = Path(SPECPATH)
 build_version = os.environ.get('BDO_BUILD_VERSION') or (root / 'VERSION').read_text().strip()
+version_file = root / 'build' / 'generated-version' / 'VERSION'
+version_file.parent.mkdir(parents=True, exist_ok=True)
+version_file.write_text(build_version, encoding='utf-8')
 version_tuple = tuple(int(part) for part in build_version.split('.')) + (0,)
 version_info = VSVersionInfo(
     ffi=FixedFileInfo(filevers=version_tuple, prodvers=version_tuple,
@@ -26,7 +29,7 @@ a = Analysis(
     [str(root / 'BDO_Mode_Manager.pyw')],
     pathex=[str(root)],
     binaries=[],
-    datas=[(str(root / name), name) for name in ('assets', 'game_modes')],
+    datas=[(str(root / name), name) for name in ('assets', 'game_modes')] + [(str(version_file), '.')],
     hiddenimports=[],
     hookspath=[],
     runtime_hooks=[],

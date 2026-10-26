@@ -13,6 +13,9 @@ FILES = (
     "launch.vbs",
     "setup_shortcuts.vbs",
     "BDO_Mode_Manager.pyw",
+    "game_installation.py",
+    "app_update.py",
+    "VERSION",
     "README.md",
     "LICENSE",
     "assets/bdo-mode-manager-spirit-outline.ico",
@@ -21,6 +24,7 @@ FILES = (
     "bin64/dxgi.dll",
     "game_modes/Batata/dxvk.conf",
     "game_modes/Normal/dxvk.conf",
+    "game_modes/Semi Batata/dxvk.conf",
 )
 
 
@@ -37,7 +41,10 @@ def package(version, output):
     folder = f"BDO-Mode-Manager-{version}"
     with ZipFile(archive, "w", ZIP_DEFLATED) as zipped:
         for name in FILES:
-            zipped.write(ROOT / name, f"{folder}/{name}")
+            if name == "VERSION":
+                zipped.writestr(f"{folder}/{name}", version[1:])
+            else:
+                zipped.write(ROOT / name, f"{folder}/{name}")
     with ZipFile(archive) as zipped:
         assert zipped.testzip() is None
         assert set(zipped.namelist()) == {f"{folder}/{name}" for name in FILES}
