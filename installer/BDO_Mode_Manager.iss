@@ -17,7 +17,7 @@ VersionInfoCompany=Salazas Corp
 VersionInfoVersion={#AppVersion}.0
 VersionInfoProductVersion={#AppVersion}
 DefaultDirName={autopf}\BDO Mode Manager
-UsePreviousAppDir=no
+UsePreviousAppDir=yes
 DisableWelcomePage=no
 DisableDirPage=no
 DisableProgramGroupPage=yes
@@ -37,9 +37,13 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+AppMutex=Local\BDOModeManager.SingleInstance
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+[Messages]
+SetupWindowTitle=BDO Mode Manager {#AppVersion} — Instalação
 
 [Tasks]
 Name: "desktopicon"; Description: "Criar atalho na área de trabalho"
@@ -148,7 +152,7 @@ begin
   end;
   WizardForm.WelcomeLabel1.Caption := 'Bem-vindo ao BDO Mode Manager';
   WizardForm.WelcomeLabel2.Caption :=
-    'Gerencie os perfis Normal e Batata do Black Desert Online com DXVK/Vulkan.' + #13#10#13#10 +
+    'Escolha entre Original, Batata, Semi Batata e DXVK - Normal para o Black Desert Online.' + #13#10#13#10 +
     'Este assistente instalará o aplicativo para todos os usuários deste computador e solicitará permissão de administrador. Python e os componentes necessários já estão incluídos.' + #13#10#13#10 +
     'Na próxima tela, leia a licença de uso e o aviso de riscos antes de continuar.' + #13#10#13#10 +
     'Clique em Avançar para começar ou em Cancelar para sair.';
@@ -232,4 +236,28 @@ end;
 procedure DeinitializeSetup;
 begin
   PararTimerAviso;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Codigo: Integer;
+  Mensagem: String;
+begin
+  if CurUninstallStep <> usUninstall then Exit;
+  // Executa depois da confirmacao, antes de apagar o gerenciador e seus componentes.
+  while True do begin
+    if not Exec(ExpandConstant('{app}\BDO Mode Manager.exe'),
+      '--uninstall-cleanup', ExpandConstant('{app}'), SW_HIDE,
+      ewWaitUntilTerminated, Codigo) then
+      RaiseException('Não foi possível preparar a limpeza do jogo. Reinstale o gerenciador e tente novamente.');
+    if Codigo = 0 then Exit;
+    case Codigo of
+      2: Mensagem := 'Feche o Black Desert antes de desinstalar o gerenciador.';
+      3: Mensagem := 'Feche o BDO Mode Manager antes de continuar.';
+    else
+      Mensagem := 'Não foi possível concluir a limpeza do jogo. Verifique a pasta configurada e as permissões. A desinstalação foi interrompida; corrija o problema e tente novamente.';
+    end;
+    if UninstallSilent then RaiseException(Mensagem);
+    if MsgBox(Mensagem, mbError, MB_RETRYCANCEL) <> IDRETRY then Abort;
+  end;
 end;
