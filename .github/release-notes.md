@@ -13,6 +13,27 @@ BDO Mode Manager 1.3.0 — instalador Windows x64 para todos os usuários.
 - Janela abre antes da busca pelo jogo, com indicador de carregamento e ações bloqueadas durante a procura em segundo plano.
 - Caminho salvo válido é reutilizado sem nova busca e sem indicador de carregamento.
 
+## Mudanças por versão
+
+### 1.2.0 — Base da versão anterior
+
+- Instalador Windows com Python, Tkinter e componentes incluídos.
+- Instalação para todos os usuários, com destino padrão em Arquivos de Programas.
+- Perfis Normal e Batata para usar DXVK/Vulkan no Black Desert.
+- Busca do jogo em segundo plano e reutilização do caminho salvo.
+- Configurações pessoais separadas da instalação e preservadas nas atualizações.
+
+### 1.3.0 — Novidades em relação à 1.2.0
+
+- **Semi Batata:** novo perfil com simplificação mais moderada das texturas, priorizando desempenho e preservando alguns detalhes; validado em jogo.
+- **Original:** opção na lista de perfis para voltar ao DirectX do BDO, substituindo o botão Remover DXVK.
+- **DXVK - Normal:** novo nome do antigo Normal, deixando claro que ele também usa DXVK/Vulkan.
+- **Atualização pelo aplicativo:** consulta de novas versões, botão destacado quando houver atualização, download oficial e validação SHA-256 antes de abrir o instalador.
+- **Interface para quatro perfis:** ícones revisados, observação junto aos perfis e versão fixa no rodapé.
+- **Popups padronizados:** acompanham o tema do Windows, com mensagens mais simples e confirmação de sucesso silenciosa. O painel atualiza após fechar o resultado; cancelar em Não não atualiza o painel.
+- **Desinstalação com limpeza:** verifica a pasta configurada do BDO e remove os componentes DXVK e a configuração do perfil quando presentes.
+- **Instalador:** exibe a versão no título e reutiliza a pasta da instalação anterior nas atualizações.
+
 **Para instalar, baixe somente BDO-Mode-Manager-v1.3.0-Setup.exe em Assets e execute-o.**
 Não é necessário baixar ou instalar Python, DLLs, ferramentas de assinatura ou qualquer outro componente separado. Tudo que o gerenciador precisa já está incluído no instalador.
 Os arquivos **Source code (zip)** e **Source code (tar.gz)** gerados pelo GitHub são destinados a desenvolvedores e não são necessários para instalar ou usar o app.
