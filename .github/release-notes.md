@@ -1,40 +1,23 @@
-BDO Mode Manager 1.3.0 — instalador Windows x64 para todos os usuários.
+BDO Mode Manager 1.4.0 — instalador Windows x64 para todos os usuários.
 
-- Python e Tkinter incluídos: não é necessário instalar Python.
-- Tela de apresentação antes do aceite e pasta padrão em `Arquivos de Programas\BDO Mode Manager`, com escolha de destino. Instalação e desinstalação solicitam permissão de administrador.
-- Atalho no menu Iniciar e atalho na área de trabalho marcado por padrão.
-- Configurações preservadas nas atualizações, em `%LOCALAPPDATA%\BDOModeManager`.
-- Quatro perfis na interface: Original, Batata, Semi Batata e DXVK - Normal.
-- Semi Batata com LOD +3, validado em jogo.
-- Atualização pelo aplicativo com download oficial e verificação SHA-256.
-- Popups com o tema do Windows e confirmações de sucesso silenciosas.
-- Desinstalador remove os componentes DXVK encontrados na pasta do jogo configurada.
-- Aviso obrigatório sobre riscos, com aceite explícito e espera de 15 segundos.
-- Janela abre antes da busca pelo jogo, com indicador de carregamento e ações bloqueadas durante a procura em segundo plano.
-- Caminho salvo válido é reutilizado sem nova busca e sem indicador de carregamento.
+**English:** now available in English and Spanish. Download `BDO-Mode-Manager-v1.4.0-Setup.exe` under Assets; see the [English README](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.en.md).
+**Español:** ahora disponible en inglés y español. Descarga `BDO-Mode-Manager-v1.4.0-Setup.exe` en Assets; consulta el [README en español](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.es.md).
 
-## Mudanças por versão
+## Novidades em relação à 1.3.0
 
-### 1.2.0 — Base da versão anterior
+- **Três idiomas:** aplicativo, instalador e instruções em português, inglês e espanhol. O idioma segue o do Windows e pode ser trocado nas configurações.
+- **Aba Configurações:** tema claro, escuro ou igual ao Windows, idioma, procura de atualizações ao abrir e as opções abaixo.
+- **Abrir o launcher:** depois de aplicar um perfil, o aplicativo abre o launcher do Black Desert, se o jogo e o launcher estiverem fechados. Funciona também com a versão da Steam. Vem ligado; pode ser desligado nas configurações.
+- **Minimizar depois de aplicar um perfil:** vem ligado; pode ser desligado nas configurações.
+- **Minimizar para a bandeja:** opção para deixar o aplicativo só ao lado do relógio do Windows. Vem desligada.
+- **Atualização rápida:** a partir desta versão, as próximas atualizações podem baixar só os arquivos que mudaram, sem passar pelo instalador. Para chegar à 1.4.0, ainda é usado o instalador completo.
+- **Visual renovado:** novos ícones de perfil, abas, tema claro mais legível e janelas que abrem sem piscar.
+- **Original como os demais perfis:** aplicado com um clique e destacado quando está ativo.
+- **Instalador:** o aceite é liberado ao rolar os termos até o fim, sem a espera de 15 segundos.
 
-- Instalador Windows com Python, Tkinter e componentes incluídos.
-- Instalação para todos os usuários, com destino padrão em Arquivos de Programas.
-- Perfis Normal e Batata para usar DXVK/Vulkan no Black Desert.
-- Busca do jogo em segundo plano e reutilização do caminho salvo.
-- Configurações pessoais separadas da instalação e preservadas nas atualizações.
+A atualização preserva a pasta do jogo configurada e não altera o perfil aplicado.
 
-### 1.3.0 — Novidades em relação à 1.2.0
-
-- **Semi Batata:** novo perfil com simplificação mais moderada das texturas, priorizando desempenho e preservando alguns detalhes; validado em jogo.
-- **Original:** opção na lista de perfis para voltar ao DirectX do BDO, substituindo o botão Remover DXVK.
-- **DXVK - Normal:** novo nome do antigo Normal, deixando claro que ele também usa DXVK/Vulkan.
-- **Atualização pelo aplicativo:** consulta de novas versões, botão destacado quando houver atualização, download oficial e validação SHA-256 antes de abrir o instalador.
-- **Interface para quatro perfis:** ícones revisados, observação junto aos perfis e versão fixa no rodapé.
-- **Popups padronizados:** acompanham o tema do Windows, com mensagens mais simples e confirmação de sucesso silenciosa. O painel atualiza após fechar o resultado; cancelar em Não não atualiza o painel.
-- **Desinstalação com limpeza:** verifica a pasta configurada do BDO e remove os componentes DXVK e a configuração do perfil quando presentes.
-- **Instalador:** exibe a versão no título e reutiliza a pasta da instalação anterior nas atualizações.
-
-**Para instalar, baixe somente BDO-Mode-Manager-v1.3.0-Setup.exe em Assets e execute-o.**
+**Para instalar, baixe somente BDO-Mode-Manager-v1.4.0-Setup.exe em Assets e execute-o.**
 Não é necessário baixar ou instalar Python, DLLs, ferramentas de assinatura ou qualquer outro componente separado. Tudo que o gerenciador precisa já está incluído no instalador.
 Os arquivos **Source code (zip)** e **Source code (tar.gz)** gerados pelo GitHub são destinados a desenvolvedores e não são necessários para instalar ou usar o app.
 

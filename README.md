@@ -1,5 +1,7 @@
 # 🎮 BDO Mode Manager
 
+**Português** | [English](README.en.md) | [Español](README.es.md)
+
 Aplicativo para Windows com quatro perfis para o Black Desert Online: **Batata**, **Semi Batata**, **DXVK - Normal** e **Original**. Os três primeiros usam DXVK, uma camada que traduz DirectX 11 para Vulkan; Original remove essa camada para restaurar o DirectX do jogo.
 
 **A distribuição atual é um instalador `.exe`. Você não precisa instalar Python, Tkinter nem baixar DLLs separadamente:** os componentes necessários ao gerenciador já acompanham o pacote.
@@ -9,7 +11,7 @@ Aplicativo para Windows com quatro perfis para o Black Desert Online: **Batata**
 1. Acesse a página de [Releases](https://github.com/AirtonSerra/bdo-mode-manager/releases/latest).
 2. Em **Assets**, baixe o instalador `BDO-Mode-Manager-v<VERSÃO>-Setup.exe`. Os downloads **Source code (zip)** e **Source code (tar.gz)** são destinados ao desenvolvimento.
 3. Execute o instalador e autorize a solicitação de administrador.
-4. Leia o aviso de uso. Para avançar, aguarde os 15 segundos de leitura e marque o aceite. Se não concordar, cancele a instalação.
+4. Leia o aviso de uso. Para avançar, role o texto até o fim e marque o aceite. Se não concordar, cancele a instalação.
 5. Escolha a pasta de destino e conclua a instalação. O destino padrão é `Arquivos de Programas\BDO Mode Manager`.
 6. Abra **BDO Mode Manager** pelo menu Iniciar ou pelo atalho na área de trabalho, cuja criação vem marcada por padrão no instalador.
 
@@ -30,7 +32,7 @@ Python é necessário apenas para trabalhar com o código-fonte ou gerar uma nov
 2. Abra o gerenciador. Ele reutiliza o caminho salvo quando válido; caso contrário, procura o jogo em segundo plano e mostra o andamento da busca.
 3. Se o jogo não for encontrado, use **Alterar pasta** e selecione a pasta de instalação que contém `bin64`.
 4. Clique em **Aplicar** no perfil desejado. Após a confirmação de sucesso, abra o jogo normalmente.
-5. Para voltar ao DirectX original do jogo, feche o jogo, clique em **Aplicar** no perfil **Original** e confirme.
+5. Para voltar ao DirectX original do jogo, feche o jogo, clique em **Aplicar** no perfil **Original**.
 
 | Perfil | O que aplica |
 |---|---|
@@ -52,7 +54,7 @@ O aplicativo impede a aplicação e a remoção enquanto detecta o Black Desert 
 | `bin64/d3d11.dll` e `bin64/dxgi.dll` | DLLs DXVK destinadas à pasta `bin64` do jogo. |
 | `game_modes/Batata/dxvk.conf`, `game_modes/Semi Batata/dxvk.conf` e `game_modes/Normal/dxvk.conf` | Configurações dos perfis disponíveis. DXVK - Normal mantém o nome de pasta `Normal`. |
 | `assets/` | Imagens e ícone do aplicativo. |
-| `README.md`, `LICENSE` e `AVISO-DE-USO.txt` | Instruções, licença e aviso de uso. |
+| `README.md`, `LICENSE` e `AVISO-DE-USO.txt` | Instruções, licença e aviso de uso. As instruções e o aviso também vêm em inglês (`.en`) e espanhol (`.es`). |
 
 O EXE instalado utiliza os arquivos que o acompanham. Mantenha a pasta de instalação completa e use o instalador para escolher o destino, em vez de mover apenas o executável.
 
@@ -72,13 +74,22 @@ Original aparece como ativo quando não há `dxvk.conf` nem DLLs com os nomes ge
 
 Quando não há correspondência única, a interface informa se a configuração está ausente, personalizada ou desconhecida, ilegível ou inválida, ou se existem perfis equivalentes. Essa identificação não confirma que o jogo esteja renderizando com Vulkan.
 
-A interface acompanha o tema claro ou escuro do Windows. Apenas uma instância fica aberta por sessão do Windows: abrir o gerenciador novamente traz a janela existente para frente e a restaura se estiver minimizada, inclusive ao executar outra cópia em uma pasta diferente.
+Na aba **Configurações**, você pode:
+
+- escolher o tema **Igual ao Windows**, **Claro** ou **Escuro**, aplicado na hora;
+- escolher o idioma **Igual ao Windows**, **Português**, **English** ou **Español**. Por padrão, o aplicativo segue o idioma do Windows e usa inglês quando não há tradução para ele;
+- ligar ou desligar a procura de atualizações ao abrir o aplicativo;
+- abrir o launcher do Black Desert depois de aplicar um perfil, desde que o jogo e o launcher estejam fechados (ligado por padrão). Na versão da Steam, a abertura é feita pela própria Steam. O launcher pode solicitar permissão de administrador;
+- minimizar o gerenciador depois de aplicar um perfil (ligado por padrão);
+- minimizar para a bandeja do Windows, ao lado do relógio (desligado por padrão). Vale também para a opção anterior. Clique no ícone para reabrir a janela ou use o botão direito para abrir ou fechar o gerenciador.
+
+Apenas uma instância fica aberta por sessão do Windows: abrir o gerenciador novamente traz a janela existente para frente e a restaura se estiver minimizada, inclusive ao executar outra cópia em uma pasta diferente.
 
 Para fixá-lo na barra de tarefas, abra o aplicativo, clique com o botão direito em seu ícone na barra e selecione **Fixar na barra de tarefas**. Após atualizar uma versão antiga, se o item fixado continuar apontando para o aplicativo anterior, desafixe-o e fixe novamente a versão atual.
 
 ## 🔄 Configurações, atualização e desinstalação
 
-O caminho do jogo é salvo por usuário em:
+O caminho do jogo e as preferências são salvos por usuário em:
 
 ```text
 %LOCALAPPDATA%\BDOModeManager\config.json
@@ -86,7 +97,11 @@ O caminho do jogo é salvo por usuário em:
 
 Esse arquivo fica separado da instalação e é preservado nas atualizações e na desinstalação. Quando ainda não existe uma configuração nesse local, o aplicativo tenta importar um `config.json` antigo ao lado do executável. Se a versão antiga estava em outra pasta, pode ser necessário selecionar o jogo novamente.
 
-O gerenciador consulta novas versões estáveis no GitHub em segundo plano ao abrir. Você também pode usar **Verificar atualização**. Quando houver uma versão nova, clique em **Atualizar para X.Y.Z** e confirme. O aplicativo baixa o instalador oficial, confere o SHA-256 publicado e abre o assistente de instalação. O gerenciador só fecha após o Windows aceitar a abertura do instalador. Autorize a solicitação de administrador e conclua as etapas e o aceite no assistente. Não há instalação silenciosa.
+O gerenciador consulta novas versões estáveis no GitHub em segundo plano ao abrir, a menos que essa opção seja desligada em **Configurações**. Antes de consultar, apaga os instaladores baixados por atualizações anteriores. Você também pode usar **Verificar atualização**. Quando houver uma versão nova, clique em **Atualizar para X.Y.Z** e confirme.
+
+Na atualização rápida, o aplicativo baixa da release oficial apenas os arquivos que mudaram, confere o SHA-256 de cada um, pede a autorização do Windows, troca os arquivos e reabre sozinho. Se algo falhar durante a troca, a versão anterior é restaurada.
+
+O instalador completo é usado quando a atualização rápida não está disponível, por exemplo quando os termos de uso mudam ou a versão instalada ainda não tem esse recurso. Nesse caso, o aplicativo baixa o instalador oficial, confere o SHA-256 publicado e abre o assistente de instalação. O gerenciador só fecha após o Windows aceitar a abertura do instalador. Autorize a solicitação de administrador e conclua as etapas e o aceite no assistente. Não há instalação silenciosa.
 
 O instalador reutiliza a pasta do aplicativo instalado, e as configurações pessoais permanecem em `%LOCALAPPDATA%\BDOModeManager`. Atualizar o aplicativo não reaplica perfis nem modifica automaticamente o jogo. Se a consulta ou o download falhar, o app continua aberto e permite tentar novamente. O download precisa estar completo e passar na verificação de integridade; a verificação é repetida antes da execução. Como alternativa, você pode baixar a release oficial e executar o instalador manualmente.
 

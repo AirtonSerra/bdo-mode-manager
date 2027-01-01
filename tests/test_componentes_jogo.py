@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import game_installation as managed
+from bdo_manager.infraestrutura import componentes_jogo as managed
 
 
 class GameInstallationTests(unittest.TestCase):
@@ -23,6 +23,12 @@ class GameInstallationTests(unittest.TestCase):
         self.data = self.root / "dados"
         self.data.mkdir()
         (self.data / "config.json").write_text(json.dumps({"pasta_bdo": str(self.bin64.parent)}))
+        # A limpeza também lê o config.json ao lado do app, que no checkout aponta para o jogo real.
+        self.app = self.root / "app"
+        self.app.mkdir()
+        isolado = patch.object(managed, "PASTA_APP", str(self.app))
+        isolado.start()
+        self.addCleanup(isolado.stop)
 
     def apply(self):
         return managed.apply_profile(self.bin64, self.config, self.dlls)

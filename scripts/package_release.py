@@ -13,18 +13,23 @@ FILES = (
     "launch.vbs",
     "setup_shortcuts.vbs",
     "BDO_Mode_Manager.pyw",
-    "game_installation.py",
-    "app_update.py",
     "VERSION",
     "README.md",
     "LICENSE",
     "assets/bdo-mode-manager-spirit-outline.ico",
     "assets/bdo-mode-manager-title.png",
+    "assets/bdo-mode-manager-header.png",
+    "assets/perfil-batata.png",
+    "assets/perfil-semi-batata.png",
+    "assets/perfil-normal.png",
+    "assets/perfil-original.png",
     "bin64/d3d11.dll",
     "bin64/dxgi.dll",
     "game_modes/Batata/dxvk.conf",
     "game_modes/Normal/dxvk.conf",
     "game_modes/Semi Batata/dxvk.conf",
+    *sorted(item.relative_to(ROOT).as_posix() for item in (
+        *ROOT.glob("README.*.md"), *ROOT.glob("assets/idioma-*.png"), *(ROOT / "bdo_manager").rglob("*.py"))),
 )
 
 

@@ -38,10 +38,11 @@ Se o compilador do Inno Setup não for encontrado, acrescente `--iscc "C:\caminh
 | `dist/BDO Mode Manager/` | EXE, runtime Python/Tkinter, recursos, perfis e DLLs DXVK. |
 | `dist/BDO-Mode-Manager-v<VERSÃO>-Setup.exe` | Instalador para todos os usuários, com atalhos, documentação e aviso de uso. |
 | `dist/BDO-Mode-Manager-v<VERSÃO>-Setup.exe.sha256` | Checksum SHA-256 do instalador. |
+| `dist/BDO-Mode-Manager-v<VERSÃO>-files.json` e `-files.bin` | Manifesto e pacote da atualização rápida. |
 
 `BDO_Mode_Manager.spec` gera um pacote com executável e arquivos auxiliares, sem console. As DLLs DXVK são copiadas para o subdiretório `bin64` depois do empacotamento: são destinadas ao jogo, não à raiz do executável. O build verifica os recursos obrigatórios e recusa um pacote com `config.json` pessoal.
 
-`installer/BDO_Mode_Manager.iss` define o destino, os atalhos, os arquivos de documentação e o aceite obrigatório. O README principal é incluído no instalador; após alterá-lo, gere novamente o instalador para que a próxima distribuição contenha o texto atualizado.
+`installer/BDO_Mode_Manager.iss` define o destino, os atalhos, os arquivos de documentação e o aceite obrigatório. Os textos de cada idioma ficam em `installer/idiomas/` e `installer/AVISO-DE-USO*.txt`. Os READMEs de todos os idiomas são incluídos no instalador; após alterá-los, gere novamente o instalador para que a próxima distribuição contenha o texto atualizado.
 
 ## Verificar o pacote
 
@@ -57,7 +58,7 @@ Antes de distribuir, valide também em um Windows sem Python instalado: instala�
 
 ## Publicação
 
-O workflow `.github/workflows/release.yml` é acionado por uma tag no formato `v*.*.*`, que deve corresponder ao arquivo `VERSION`. Ele executa os testes, gera o instalador, verifica o EXE empacotado e publica o instalador e seu checksum na release.
+O workflow `.github/workflows/release.yml` é acionado por uma tag no formato `v*.*.*`, que deve corresponder ao arquivo `VERSION`. Ele executa os testes, gera o instalador, verifica o EXE empacotado e publica na release o instalador, seu checksum e os dois arquivos da atualização rápida.
 
 `scripts/package_release.py`, `launch.vbs` e `setup_shortcuts.vbs` pertencem ao fluxo legado de distribuição do código-fonte. Eles não são necessários para instalar ou executar a distribuição atual em EXE.
 
@@ -69,11 +70,18 @@ Os perfis são subpastas de `game_modes/` contendo um `dxvk.conf`. Para adiciona
 
 ## Atualizador e validação da distribuição
 
-`app_update.py` consulta releases estáveis do repositório público, valida os nomes e
+`bdo_manager/infraestrutura/releases.py` consulta releases estáveis do repositório público, valida os nomes e
 endereços dos assets e compara versões numericamente. O download usa HTTPS e valida
 tamanho e SHA-256 antes da execução. A versão empacotada é gerada pelo `.spec` a partir
 de `BDO_BUILD_VERSION` (ou `VERSION`), para coincidir com a versão do instalador.
 Não é necessário configurar token GitHub no computador do usuário.
+
+`bdo_manager/infraestrutura/atualizacao_rapida.py` faz a atualização rápida. O pacote `-files.bin` contém cada arquivo comprimido
+em sequência; o app compara o manifesto com a instalação e baixa só os trechos necessários,
+com requisições HTTP Range. O próprio EXE é aberto como administrador com `--apply-update`,
+baixa novamente o manifesto oficial, confere os arquivos e os troca por renomeação, com
+rollback. O app original, sem privilégios, abre a versão nova. Sem os arquivos na release, com
+termos alterados ou em caso de falha na troca, o instalador completo é oferecido.
 
 O fluxo da interface usa threads para rede e disco e uma fila para atualizar widgets
 na thread Tk. O instalador continua interativo. O app permanece aberto se a abertura

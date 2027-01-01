@@ -13,16 +13,14 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
+from ..dominio.erros import ErroAtualizacao as UpdateError
+
 
 REPO = "AirtonSerra/bdo-mode-manager"
 LATEST_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 MAX_INSTALLER = 300 * 1024 * 1024
 TRUSTED_HOSTS = {"api.github.com", "github.com", "release-assets.githubusercontent.com",
                  "objects.githubusercontent.com", "github-releases.githubusercontent.com"}
-
-
-class UpdateError(RuntimeError):
-    pass
 
 
 def version_tuple(value):
@@ -44,11 +42,13 @@ class SecureRedirect(HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def open_url(url):
+def open_url(url, byte_range=None):
     validate_url(url)
     request = Request(url, headers={"User-Agent": "BDO-Mode-Manager-Updater",
                                    "Accept": "application/vnd.github+json" if url == LATEST_URL
                                    else "application/octet-stream"})
+    if byte_range is not None:
+        request.add_header("Range", "bytes=%d-%d" % byte_range)
     try:
         return build_opener(SecureRedirect()).open(request, timeout=15)
     except HTTPError as error:
@@ -74,6 +74,7 @@ class Release:
     url: str
     checksum_url: str
     size: int
+    hot_update: bool = False
 
 
 @dataclass(frozen=True)
@@ -108,7 +109,11 @@ def parse_release(doc, current):
     size = matches[filename].get("size")
     if type(size) is not int or not 0 < size <= MAX_INSTALLER:
         raise UpdateError("O tamanho do instalador não é válido.")
-    return Release(tag[1:], filename, base + filename, base + filename + ".sha256", size)
+    # Assets opcionais: sem eles, a atualização usa o instalador.
+    hot_names = [f"BDO-Mode-Manager-{tag}-files.{kind}" for kind in ("json", "bin")]
+    published = [item.get("browser_download_url") for item in assets if isinstance(item, dict)]
+    hot_update = all(published.count(base + name) == 1 for name in hot_names)
+    return Release(tag[1:], filename, base + filename, base + filename + ".sha256", size, hot_update)
 
 
 def check_update(current):
@@ -167,6 +172,22 @@ def download_update(release, cache_dir, progress=lambda percent: None):
         raise
     except (OSError, UnicodeError, URLError) as error:
         raise UpdateError("Não foi possível concluir o download. Verifique a conexão e o espaço disponível e tente novamente.") from error
+
+
+def clean_downloads(cache_dir):
+    """Discard installers left by earlier updates; files still in use stay for the next start."""
+    cache = Path(cache_dir) / "updates"
+    try:
+        # A link or junction resolves elsewhere and is never followed.
+        root = Path(cache_dir).resolve() / "updates"
+        if cache.resolve() != root:
+            return
+        folders = [item for item in cache.iterdir() if item.name.startswith("release-")
+                   and item.is_dir() and item.resolve() == root / item.name]
+    except OSError:
+        return
+    for folder in folders:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def verify_download(download):
