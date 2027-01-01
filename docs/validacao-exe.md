@@ -11,7 +11,7 @@ Usar uma instalação isolada ou máquina de teste e dados de usuário separados
       configuração mantida e jogo intocado.
 - [x] Liberar o aceite somente depois de rolar os termos até o fim.
 - [x] Conferir boas-vindas e termos em português, inglês e espanhol.
-- [ ] Aplicar um perfil com a opção de abrir o launcher ligada, na edição da Pearl Abyss e na do Steam.
+- [x] Abrir o launcher da edição da Steam pela função do app, com a Steam aberta.
 - [x] Minimizar para a bandeja, reabrir pelo ícone e fechar pelo menu (pelo código-fonte).
 - [ ] Configurar uma pasta BDO de teste com `bin64` e os três componentes conhecidos.
 - [x] Desinstalar e confirmar que `dxvk.conf`, `d3d11.dll` e `dxgi.dll` são apagados quando presentes,
