@@ -6,9 +6,10 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from .caminhos import PASTA_APP
+from ..dominio.jogo import jogo_em_execucao
+
 COMPONENTS = ("dxvk.conf", "d3d11.dll", "dxgi.dll")
-GAME_PROCESSES = {"blackdesert.exe", "blackdesert.bin", "blackdesert64.exe",
-                  "blackdesert64.bin", "blackdesert32.exe", "blackdesert32.bin"}
 
 
 class CleanupError(RuntimeError):
@@ -89,7 +90,7 @@ def game_is_running():
                             capture_output=True, text=True, errors="replace", timeout=15,
                             creationflags=subprocess.CREATE_NO_WINDOW, check=True)
     names = {row[0].casefold() for row in csv.reader(result.stdout.splitlines()) if row}
-    return bool(names & GAME_PROCESSES)
+    return jogo_em_execucao(names)
 
 
 def user_data_dirs():
@@ -130,9 +131,7 @@ def cleanup_for_uninstall():
             if game:
                 folders.add(safe_bin64(Path(game) / "bin64"))
         # Also support settings saved beside older installations of the executable.
-        import sys
-        app_dir = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).parent
-        legacy_config = app_dir / "config.json"
+        legacy_config = Path(PASTA_APP) / "config.json"
         if legacy_config.is_file():
             game = json.loads(legacy_config.read_text(encoding="utf-8-sig")).get("pasta_bdo", "")
             if not isinstance(game, str):

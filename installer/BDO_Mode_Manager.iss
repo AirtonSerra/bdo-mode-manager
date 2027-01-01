@@ -38,40 +38,59 @@ WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
 AppMutex=Local\BDOModeManager.SingleInstance
+; Só pergunta o idioma quando o do Windows não tem tradução.
+ShowLanguageDialog=auto
 
+; O primeiro idioma vale para Windows sem tradução. Cada um usa idiomas\<código>.isl.
 [Languages]
-Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
-
-[Messages]
-SetupWindowTitle=BDO Mode Manager {#AppVersion} — Instalação
+Name: "en"; MessagesFile: "compiler:Default.isl,idiomas\en.isl"
+Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl,idiomas\pt.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl,idiomas\es.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Criar atalho na área de trabalho"
+Name: "desktopicon"; Description: "{cm:AtalhoAreaTrabalho}"
 
 [Files]
 Source: "{#BuildDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "AVISO-DE-USO.txt"; DestDir: "{app}"; Flags: ignoreversion
+; Os avisos também vêm em BuildDir; esta linha permite extraí-los na página de aceite.
+Source: "AVISO-DE-USO*.txt"; DestDir: "{app}"; Flags: ignoreversion
+
+[UninstallDelete]
+; Sobras de atualizações rápidas ainda em uso quando foram trocadas.
+Type: filesandordirs; Name: "{app}\atualizacao-*"
 
 [Icons]
 Name: "{autoprograms}\BDO Mode Manager"; Filename: "{app}\BDO Mode Manager.exe"; WorkingDir: "{app}"; AppUserModelID: "BDOModeManager.App"
 Name: "{autodesktop}\BDO Mode Manager"; Filename: "{app}\BDO Mode Manager.exe"; WorkingDir: "{app}"; Tasks: desktopicon; AppUserModelID: "BDOModeManager.App"
 
 [Run]
-Filename: "{app}\BDO Mode Manager.exe"; Description: "Abrir BDO Mode Manager"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\BDO Mode Manager.exe"; Description: "{cm:AbrirApp}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const
-  TempoLeituraMs = 15000;
+  SB_VERT = 1;
+  SIF_TUDO = $17;
+
+type
+  TBarraRolagem = record
+    cbSize: UINT;
+    fMask: UINT;
+    nMin: Integer;
+    nMax: Integer;
+    nPage: UINT;
+    nPos: Integer;
+    nTrackPos: Integer;
+  end;
 
 var
   PaginaAviso: TWizardPage;
   Aceite: TNewRadioButton;
   NaoAceite: TNewRadioButton;
-  Contagem: TNewStaticText;
+  Termos: TNewMemo;
+  Orientacao: TNewStaticText;
   TimerAviso: UINT_PTR;
-  InicioLeitura: Int64;
+  LeituraConcluida: Boolean;
+  ArquivosApp: TArrayOfString;
 
 
 function SetTimer(hWnd: HWND; nIDEvent: UINT_PTR; uElapse: UINT;
@@ -79,8 +98,8 @@ function SetTimer(hWnd: HWND; nIDEvent: UINT_PTR; uElapse: UINT;
   external 'SetTimer@user32.dll stdcall';
 function KillTimer(hWnd: HWND; nIDEvent: UINT_PTR): BOOL;
   external 'KillTimer@user32.dll stdcall';
-function GetTickCount64: Int64;
-  external 'GetTickCount64@kernel32.dll stdcall';
+function GetScrollInfo(hWnd: HWND; nBar: Integer; var lpsi: TBarraRolagem): BOOL;
+  external 'GetScrollInfo@user32.dll stdcall';
 
 procedure PararTimerAviso;
 begin
@@ -90,30 +109,31 @@ begin
   end;
 end;
 
-function LeituraConcluida: Boolean;
+function TermosNoFim: Boolean;
+var
+  Barra: TBarraRolagem;
 begin
-  Result := (InicioLeitura <> 0) and
-    (GetTickCount64 - InicioLeitura >= TempoLeituraMs);
+  Barra.cbSize := 28;
+  Barra.fMask := SIF_TUDO;
+  // Sem barra de rolagem, o texto inteiro já está visível.
+  if GetScrollInfo(Termos.Handle, SB_VERT, Barra) then
+    Result := (Barra.nMax <= 0) or (Barra.nPos + Barra.nPage > Barra.nMax)
+  else
+    Result := True;
 end;
 
 procedure AtualizarAviso;
-var
-  Decorrido: Int64;
-  Segundos: Integer;
 begin
   if WizardForm.CurPageID <> PaginaAviso.ID then Exit;
-  Decorrido := GetTickCount64 - InicioLeitura;
-  if Decorrido < TempoLeituraMs then begin
-    Segundos := (TempoLeituraMs - Decorrido + 999) div 1000;
-    Contagem.Caption := Format('Leia o aviso. Avançar será liberado em %d segundos.', [Segundos]);
-    WizardForm.NextButton.Caption := Format('%d s', [Segundos]);
-    WizardForm.NextButton.Enabled := False;
-  end else begin
-    Contagem.Caption := 'Para continuar, marque o aceite dos riscos e das condições acima.';
-    WizardForm.NextButton.Caption := 'Avançar';
-    WizardForm.NextButton.Enabled := Aceite.Checked;
+  // Depois de chegar ao fim, o usuário pode voltar o texto sem perder a liberação.
+  if not LeituraConcluida then LeituraConcluida := TermosNoFim;
+  Aceite.Enabled := LeituraConcluida;
+  if LeituraConcluida then begin
+    Orientacao.Caption := CustomMessage('AvisoMarque');
     PararTimerAviso;
-  end;
+  end else
+    Orientacao.Caption := CustomMessage('AvisoRole');
+  WizardForm.NextButton.Enabled := LeituraConcluida and Aceite.Checked;
 end;
 
 procedure TimerAvisoProc(hWnd: HWND; uMsg: UINT; idEvent: UINT_PTR; dwTime: DWORD);
@@ -137,7 +157,6 @@ end;
 procedure InitializeWizard;
 var
   Destaque: TNewStaticText;
-  Texto: TNewMemo;
   Conteudo: AnsiString;
   Paragrafos: String;
 begin
@@ -150,15 +169,11 @@ begin
     Top := Top + (Height - Width) div 2;
     Height := Width;
   end;
-  WizardForm.WelcomeLabel1.Caption := 'Bem-vindo ao BDO Mode Manager';
-  WizardForm.WelcomeLabel2.Caption :=
-    'Escolha entre Original, Batata, Semi Batata e DXVK - Normal para o Black Desert Online.' + #13#10#13#10 +
-    'Este assistente instalará o aplicativo para todos os usuários deste computador e solicitará permissão de administrador. Python e os componentes necessários já estão incluídos.' + #13#10#13#10 +
-    'Na próxima tela, leia a licença de uso e o aviso de riscos antes de continuar.' + #13#10#13#10 +
-    'Clique em Avançar para começar ou em Cancelar para sair.';
-  PaginaAviso := CreateCustomPage(wpWelcome, 'Licença de uso e aviso de riscos',
-    'Leia atentamente antes de continuar a instalação.');
-
+  WizardForm.Caption := FmtMessage(CustomMessage('TituloJanela'), ['{#AppVersion}']);
+  WizardForm.WelcomeLabel1.Caption := CustomMessage('BoasVindasTitulo');
+  WizardForm.WelcomeLabel2.Caption := CustomMessage('BoasVindasTexto');
+  PaginaAviso := CreateCustomPage(wpWelcome, CustomMessage('AvisoTitulo'),
+    CustomMessage('AvisoDescricao'));
 
   Destaque := TNewStaticText.Create(PaginaAviso);
   Destaque.Parent := PaginaAviso.Surface;
@@ -167,36 +182,36 @@ begin
   Destaque.WordWrap := True;
   Destaque.Font.Style := [fsBold];
   Destaque.Font.Color := clRed;
-  Destaque.Caption := 'Antes de aceitar, saiba do risco:';
+  Destaque.Caption := CustomMessage('AvisoDestaque');
 
-  Texto := TNewMemo.Create(PaginaAviso);
-  Texto.Parent := PaginaAviso.Surface;
-  Texto.SetBounds(0, ScaleY(44), PaginaAviso.SurfaceWidth,
+  Termos := TNewMemo.Create(PaginaAviso);
+  Termos.Parent := PaginaAviso.Surface;
+  Termos.SetBounds(0, ScaleY(44), PaginaAviso.SurfaceWidth,
     PaginaAviso.SurfaceHeight - ScaleY(134));
-  Texto.ReadOnly := True;
-  Texto.ScrollBars := ssVertical;
-  Texto.WordWrap := True;
-  ExtractTemporaryFile('AVISO-DE-USO.txt');
-  if not LoadStringFromFile(ExpandConstant('{tmp}\AVISO-DE-USO.txt'), Conteudo) then
+  Termos.ReadOnly := True;
+  Termos.ScrollBars := ssVertical;
+  Termos.WordWrap := True;
+  ExtractTemporaryFile(CustomMessage('AvisoArquivo'));
+  if not LoadStringFromFile(ExpandConstant('{tmp}\') + CustomMessage('AvisoArquivo'), Conteudo) then
     RaiseException('Não foi possível carregar o aviso de riscos.');
   Paragrafos := UTF8Decode(Conteudo);
   // TMemo do Windows exige CRLF para preservar os parágrafos.
   StringChangeEx(Paragrafos, #13#10, #10, True);
   StringChangeEx(Paragrafos, #10, #13#10, True);
-  Texto.Text := Paragrafos;
+  Termos.Text := Paragrafos;
 
-  Contagem := TNewStaticText.Create(PaginaAviso);
-  Contagem.Parent := PaginaAviso.Surface;
-  Contagem.SetBounds(0, PaginaAviso.SurfaceHeight - ScaleY(84),
+  Orientacao := TNewStaticText.Create(PaginaAviso);
+  Orientacao.Parent := PaginaAviso.Surface;
+  Orientacao.SetBounds(0, PaginaAviso.SurfaceHeight - ScaleY(84),
     PaginaAviso.SurfaceWidth, ScaleY(26));
-  Contagem.AutoSize := False;
-  Contagem.WordWrap := True;
+  Orientacao.AutoSize := False;
+  Orientacao.WordWrap := True;
 
   Aceite := TNewRadioButton.Create(PaginaAviso);
   Aceite.Parent := PaginaAviso.Surface;
   Aceite.SetBounds(0, PaginaAviso.SurfaceHeight - ScaleY(54),
     PaginaAviso.SurfaceWidth, ScaleY(26));
-  Aceite.Caption := 'Li e aceito os termos da licença MIT e as condições de uso, ciente dos riscos descritos.';
+  Aceite.Caption := CustomMessage('AvisoAceito');
   Aceite.Checked := False;
   Aceite.OnClick := @AceiteAlterado;
 
@@ -204,7 +219,7 @@ begin
   NaoAceite.Parent := PaginaAviso.Surface;
   NaoAceite.SetBounds(0, PaginaAviso.SurfaceHeight - ScaleY(26),
     PaginaAviso.SurfaceWidth, ScaleY(26));
-  NaoAceite.Caption := 'Não aceito os termos da licença MIT e as condições de uso.';
+  NaoAceite.Caption := CustomMessage('AvisoNaoAceito');
   NaoAceite.Checked := True;
   NaoAceite.OnClick := @AceiteAlterado;
 end;
@@ -214,15 +229,18 @@ begin
   PararTimerAviso;
   // Preserva Instalar e Concluir nas páginas nativas.
   if (CurPageID <> wpReady) and (CurPageID <> wpFinished) then
-    WizardForm.NextButton.Caption := 'Avançar';
+    WizardForm.NextButton.Caption := CustomMessage('Avancar');
   if CurPageID = PaginaAviso.ID then begin
     Aceite.Checked := False;
     NaoAceite.Checked := True;
-    InicioLeitura := GetTickCount64;
+    // O foco no texto permite rolar também pelo teclado.
+    WizardForm.ActiveControl := Termos;
     AtualizarAviso;
-    TimerAviso := SetTimer(0, 0, 200, CreateCallback(@TimerAvisoProc));
-    if TimerAviso = 0 then
-      RaiseException('Não foi possível iniciar a contagem de leitura do aviso.');
+    if not LeituraConcluida then begin
+      TimerAviso := SetTimer(0, 0, 200, CreateCallback(@TimerAvisoProc));
+      if TimerAviso = 0 then
+        RaiseException('Não foi possível acompanhar a leitura do aviso.');
+    end;
   end;
 end;
 
@@ -238,24 +256,45 @@ begin
   PararTimerAviso;
 end;
 
+// A atualização rápida pode ter criado arquivos que o desinstalador não registrou.
+procedure RemoverArquivosDaLista;
+var
+  I: Integer;
+  Nome, Pasta: String;
+begin
+  for I := 0 to GetArrayLength(ArquivosApp) - 1 do begin
+    Nome := Trim(ArquivosApp[I]);
+    if (Nome = '') or (Pos('..', Nome) > 0) or (Pos(':', Nome) > 0) or
+      (Nome[1] = '/') or (Nome[1] = '\') then Continue;
+    StringChangeEx(Nome, '/', '\', True);
+    DeleteFile(ExpandConstant('{app}\') + Nome);
+    Pasta := ExtractFileDir(Nome);
+    while (Pasta <> '') and RemoveDir(ExpandConstant('{app}\') + Pasta) do
+      Pasta := ExtractFileDir(Pasta);
+  end;
+  RemoveDir(ExpandConstant('{app}'));
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Codigo: Integer;
   Mensagem: String;
 begin
+  if CurUninstallStep = usPostUninstall then RemoverArquivosDaLista;
   if CurUninstallStep <> usUninstall then Exit;
+  LoadStringsFromFile(ExpandConstant('{app}\arquivos-instalados.txt'), ArquivosApp);
   // Executa depois da confirmacao, antes de apagar o gerenciador e seus componentes.
   while True do begin
     if not Exec(ExpandConstant('{app}\BDO Mode Manager.exe'),
       '--uninstall-cleanup', ExpandConstant('{app}'), SW_HIDE,
       ewWaitUntilTerminated, Codigo) then
-      RaiseException('Não foi possível preparar a limpeza do jogo. Reinstale o gerenciador e tente novamente.');
+      RaiseException(CustomMessage('LimpezaNaoIniciou'));
     if Codigo = 0 then Exit;
     case Codigo of
-      2: Mensagem := 'Feche o Black Desert antes de desinstalar o gerenciador.';
-      3: Mensagem := 'Feche o BDO Mode Manager antes de continuar.';
+      2: Mensagem := CustomMessage('LimpezaJogoAberto');
+      3: Mensagem := CustomMessage('LimpezaAppAberto');
     else
-      Mensagem := 'Não foi possível concluir a limpeza do jogo. Verifique a pasta configurada e as permissões. A desinstalação foi interrompida; corrija o problema e tente novamente.';
+      Mensagem := CustomMessage('LimpezaFalhou');
     end;
     if UninstallSilent then RaiseException(Mensagem);
     if MsgBox(Mensagem, mbError, MB_RETRYCANCEL) <> IDRETRY then Abort;

@@ -1,0 +1,19 @@
+﻿[CustomMessages]
+TituloJanela=BDO Mode Manager %1 — Instalación
+AtalhoAreaTrabalho=Crear un acceso directo en el escritorio
+AbrirApp=Abrir BDO Mode Manager
+Avancar=Siguiente
+BoasVindasTitulo=Bienvenido a BDO Mode Manager
+BoasVindasTexto=Elige entre Original, Patata, Semi Patata y DXVK - Normal para Black Desert Online.%n%nEste asistente instalará la aplicación para todos los usuarios de este equipo y solicitará permiso de administrador. Python y los componentes necesarios ya están incluidos.%n%nEn la siguiente pantalla, lee la licencia de uso y el aviso de riesgos antes de continuar.%n%nHaz clic en Siguiente para empezar o en Cancelar para salir.
+AvisoTitulo=Licencia de uso y aviso de riesgos
+AvisoDescricao=Lee atentamente antes de continuar la instalación.
+AvisoArquivo=AVISO-DE-USO.es.txt
+AvisoDestaque=Antes de aceptar, conoce el riesgo:
+AvisoRole=Desplaza el texto hasta el final para habilitar la aceptación.
+AvisoMarque=Para continuar, marca la aceptación de los riesgos y las condiciones anteriores.
+AvisoAceito=He leído y acepto la licencia MIT y las condiciones de uso, consciente de los riesgos descritos.
+AvisoNaoAceito=No acepto la licencia MIT ni las condiciones de uso.
+LimpezaNaoIniciou=No se pudo preparar la limpieza del juego. Reinstala el gestor e inténtalo de nuevo.
+LimpezaJogoAberto=Cierra Black Desert antes de desinstalar el gestor.
+LimpezaAppAberto=Cierra BDO Mode Manager antes de continuar.
+LimpezaFalhou=No se pudo completar la limpieza del juego. Comprueba la carpeta configurada y los permisos. La desinstalación se interrumpió; corrige el problema e inténtalo de nuevo.

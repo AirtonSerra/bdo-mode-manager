@@ -1,0 +1,19 @@
+﻿[CustomMessages]
+TituloJanela=BDO Mode Manager %1 — Setup
+AtalhoAreaTrabalho=Create a desktop shortcut
+AbrirApp=Open BDO Mode Manager
+Avancar=Next
+BoasVindasTitulo=Welcome to BDO Mode Manager
+BoasVindasTexto=Choose between Original, Potato, Semi Potato and DXVK - Normal for Black Desert Online.%n%nThis wizard installs the app for all users of this computer and asks for administrator permission. Python and the required components are already included.%n%nOn the next screen, read the license and the risk notice before continuing.%n%nClick Next to start or Cancel to exit.
+AvisoTitulo=License and risk notice
+AvisoDescricao=Read carefully before continuing the installation.
+AvisoArquivo=AVISO-DE-USO.en.txt
+AvisoDestaque=Before you accept, know the risk:
+AvisoRole=Scroll to the end of the text to enable acceptance.
+AvisoMarque=To continue, accept the risks and conditions above.
+AvisoAceito=I have read and accept the MIT license and the conditions, aware of the risks described.
+AvisoNaoAceito=I do not accept the MIT license and the conditions.
+LimpezaNaoIniciou=Could not prepare the game cleanup. Reinstall the manager and try again.
+LimpezaJogoAberto=Close Black Desert before uninstalling the manager.
+LimpezaAppAberto=Close BDO Mode Manager before continuing.
+LimpezaFalhou=The game cleanup could not be completed. Check the configured folder and its permissions. The uninstall was stopped; fix the problem and try again.

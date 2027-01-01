@@ -1,11 +1,12 @@
 import hashlib
 import io
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-import app_update as updater
+from bdo_manager.infraestrutura import releases as updater
 
 
 class UpdateTests(unittest.TestCase):
@@ -71,6 +72,34 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(result.path.read_bytes(), b"test")
         updater.verify_download(result)
         self.assertFalse(list(self.cache.rglob("*.part")))
+
+    def test_old_installers_are_removed_before_checking(self):
+        result = self.download()
+        other = self.cache / "updates" / "outra-pasta"
+        other.mkdir()
+        (self.cache / "config.json").write_text("{}")
+        updater.clean_downloads(self.cache)
+        self.assertFalse(result.path.parent.exists())
+        self.assertTrue(other.is_dir())
+        self.assertTrue((self.cache / "config.json").is_file())
+
+    def test_installer_in_use_does_not_fail_cleanup(self):
+        result = self.download()
+        with result.path.open("rb"):
+            updater.clean_downloads(self.cache)
+            self.assertTrue(result.path.is_file())
+        updater.clean_downloads(self.cache / "inexistente")
+
+    def test_cleanup_does_not_follow_links(self):
+        target = self.cache / "release-alvo"
+        target.mkdir()
+        (target / "arquivo.txt").write_text("preservar")
+        data = self.cache / "dados"
+        (data / "updates").mkdir(parents=True)
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(data / "updates" / "release-link"), str(target)],
+                       check=True, capture_output=True)
+        updater.clean_downloads(data)
+        self.assertTrue((target / "arquivo.txt").is_file())
 
     def test_bad_hash_does_not_leave_executable_or_part(self):
         with self.assertRaises(updater.UpdateError):

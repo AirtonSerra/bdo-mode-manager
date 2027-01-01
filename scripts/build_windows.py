@@ -10,6 +10,9 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from bdo_manager.dominio.textos import IDIOMAS
+from bdo_manager.infraestrutura import atualizacao_rapida
 
 
 def build(version, iscc=None):
@@ -35,15 +38,25 @@ def build(version, iscc=None):
                    env=dict(os.environ, BDO_BUILD_VERSION=version[1:]))
     bundle = ROOT / "dist/BDO Mode Manager"
     for name in ("BDO Mode Manager.exe", "VERSION", "assets/bdo-mode-manager-spirit-outline.ico",
-                 "assets/bdo-mode-manager-title.png", "bin64/d3d11.dll", "bin64/dxgi.dll",
+                 "assets/bdo-mode-manager-title.png", "assets/bdo-mode-manager-header.png",
+                 "assets/perfil-batata.png", "assets/perfil-semi-batata.png",
+                 "assets/perfil-normal.png", "assets/perfil-original.png", "bin64/d3d11.dll", "bin64/dxgi.dll",
                  "game_modes/Normal/dxvk.conf", "game_modes/Batata/dxvk.conf",
-                 "game_modes/Semi Batata/dxvk.conf"):
+                 "game_modes/Semi Batata/dxvk.conf",
+                 *(f"assets/idioma-{codigo}.png" for codigo in IDIOMAS)):
         if not (bundle / name).is_file():
             raise FileNotFoundError(bundle / name)
     if (bundle / "config.json").exists():
         raise RuntimeError("O pacote não deve incluir configuração pessoal.")
     if (bundle / "dxgi.dll").exists() or (bundle / "d3d11.dll").exists():
         raise RuntimeError("As DLLs DXVK devem ficar apenas em bin64, destinadas ao jogo.")
+    # A pasta fica igual à instalação: a atualização rápida compara e troca estes arquivos.
+    for source in (ROOT / "LICENSE", *ROOT.glob("README*.md"), *ROOT.glob("installer/AVISO-DE-USO*.txt")):
+        shutil.copyfile(source, bundle / source.name)
+    names = {item.relative_to(bundle).as_posix() for item in bundle.rglob("*") if item.is_file()}
+    (bundle / atualizacao_rapida.LIST_NAME).write_text(
+        "\n".join(sorted(names | {atualizacao_rapida.LIST_NAME})) + "\n", encoding="utf-8", newline="\n")
+    atualizacao_rapida.build_package(bundle, version[1:], ROOT / "dist")
     subprocess.run([compiler, f"/DAppVersion={version[1:]}", f"/DBuildDir={bundle}",
                     f"/DOutputDir={ROOT / 'dist'}",
                     str(ROOT / "installer/BDO_Mode_Manager.iss")], check=True, cwd=ROOT)

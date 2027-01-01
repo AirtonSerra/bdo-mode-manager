@@ -1,25 +1,15 @@
-import ast
-import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock
+
+from bdo_manager.aplicacao.jogo import ServicoJogo
+from bdo_manager.aplicacao.perfis import ServicoPerfis
+from bdo_manager.infraestrutura.busca_jogo import pasta_valida
+from bdo_manager.infraestrutura.perfis_disco import CatalogoPerfis, InstalacaoJogo
 
 
 RAIZ = Path(__file__).resolve().parents[1]
-
-
-def carregar_detector():
-    # Carrega apenas a lógica de detecção, sem abrir a GUI nem acessar o jogo.
-    nomes = {
-        "ler_configuracao_perfil", "bdo_valido", "obter_bin64_bdo",
-        "listar_modos", "listar_dlls_programa", "detectar_perfil_instalado", "identificar_modo_instalado",
-    }
-    arvore = ast.parse((RAIZ / "BDO_Mode_Manager.pyw").read_text(encoding="utf-8"))
-    arvore.body = [no for no in arvore.body
-                   if isinstance(no, ast.FunctionDef) and no.name in nomes]
-    contexto = {"os": os, "NOME_ARQUIVO": "dxvk.conf", "PASTA_BIN64_PROGRAMA": str(RAIZ / "bin64")}
-    exec(compile(arvore, "detector", "exec"), contexto)
-    return contexto
 
 
 class DeteccaoPerfisTests(unittest.TestCase):
@@ -31,8 +21,11 @@ class DeteccaoPerfisTests(unittest.TestCase):
         self.bin64.mkdir(parents=True)
         self.modos = self.raiz / "modos"
         self.modos.mkdir()
-        self.detector = carregar_detector()
-        self.detector.update(PASTA_BDO=str(self.bin64.parent), PASTA_MODOS=str(self.modos))
+        self.jogo = ServicoJogo(Mock(), pasta_valida, Mock())
+        self.jogo.pasta = str(self.bin64.parent)
+        catalogo = CatalogoPerfis(str(self.modos), str(RAIZ / "bin64"))
+        self.perfis = ServicoPerfis(self.jogo, catalogo,
+                                    InstalacaoJogo(catalogo, str(RAIZ / "bin64")), Mock())
 
     def perfil(self, nome, texto):
         pasta = self.modos / nome
@@ -43,7 +36,7 @@ class DeteccaoPerfisTests(unittest.TestCase):
         (self.bin64 / "dxvk.conf").write_bytes(texto.encode("utf-8"))
 
     def detectar(self):
-        return self.detector["detectar_perfil_instalado"]()
+        return self.perfis.detectar()
 
     def test_perfis_do_projeto_com_lf_crlf_e_bom(self):
         for nome in ("Normal", "Batata"):
@@ -75,6 +68,21 @@ class DeteccaoPerfisTests(unittest.TestCase):
         self.perfil("B", "dxvk.hud = fps\n")
         self.instalar("dxvk.hud=fps\n")
         self.assertEqual(self.detectar(), (None, "Perfis equivalentes: A, B"))
+
+    def test_sem_pasta_do_jogo(self):
+        for pasta in ("", str(self.raiz / "inexistente")):
+            self.jogo.pasta = pasta
+            self.assertEqual(self.detectar(), (None, "Jogo não selecionado"))
+
+    def test_lista_comeca_pelo_original_e_segue_a_ordem_do_app(self):
+        for nome in ("Zeta", "Normal", "Semi Batata", "original", "Batata", "alfa"):
+            self.perfil(nome, "a=1")
+        self.assertEqual(self.perfis.listar(),
+                         ["Original", "Batata", "Semi Batata", "Normal", "alfa", "Zeta"])
+
+    def test_configuracao_que_e_pasta_nao_e_original(self):
+        (self.bin64 / "dxvk.conf").mkdir()
+        self.assertEqual(self.detectar(), (None, "Configuração ilegível ou inválida"))
 
     def test_arquivo_ausente(self):
         self.assertEqual(self.detectar(), ("Original", "Reconhecido"))

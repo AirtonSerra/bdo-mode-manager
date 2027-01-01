@@ -1,54 +1,72 @@
-import ast
 import json
-import os
 from pathlib import Path
-from types import SimpleNamespace
 import tempfile
 import unittest
+
+from bdo_manager.aplicacao.preferencias import ServicoPreferencias
+from bdo_manager.infraestrutura.configuracao import RepositorioConfiguracao
 
 
 class ConfiguracaoTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        root = Path(self.temp.name)
-        self.programa = root / 'app'
+        temporario = tempfile.TemporaryDirectory()
+        self.addCleanup(temporario.cleanup)
+        self.programa, self.dados = Path(temporario.name) / "app", Path(temporario.name) / "dados"
         self.programa.mkdir()
-        self.dados = root / 'dados'
-        self.config = self.dados / 'config.json'
-        script = Path(__file__).resolve().parents[1] / 'BDO_Mode_Manager.pyw'
-        tree = ast.parse(script.read_text(encoding='utf-8'))
-        tree.body = [node for node in tree.body if isinstance(node, ast.FunctionDef)
-                     and node.name in {'carregar_pasta_bdo_salva', 'salvar_pasta_bdo'}]
-        self.ctx = dict(os=os, json=json, sys=SimpleNamespace(frozen=False),
-                        PASTA_PROGRAMA=str(self.programa), PASTA_DADOS=str(self.dados),
-                        ARQUIVO_CONFIG=str(self.config))
-        exec(compile(tree, 'configuracao', 'exec'), self.ctx)
+        self.config = self.dados / "config.json"
+        self.repositorio = RepositorioConfiguracao(str(self.dados), str(self.programa))
+
+    def preferencias(self):
+        servico = ServicoPreferencias(self.repositorio)
+        return servico.tema, servico.verificar_atualizacoes, servico.fechar_ao_aplicar
 
     def test_cria_dados_fora_da_instalacao(self):
-        self.ctx['salvar_pasta_bdo']('C:/Jogos/BDO')
-        self.assertEqual(self.ctx['carregar_pasta_bdo_salva'](), 'C:/Jogos/BDO')
-        self.assertFalse((self.programa / 'config.json').exists())
+        self.repositorio.salvar(pasta_bdo="C:/Jogos/BDO")
+        self.assertEqual(self.repositorio.pasta_jogo(), "C:/Jogos/BDO")
+        self.assertFalse((self.programa / "config.json").exists())
 
     def test_migra_configuracao_antiga(self):
-        (self.programa / 'config.json').write_text('{"pasta_bdo": "C:/BDO"}')
-        self.assertEqual(self.ctx['carregar_pasta_bdo_salva'](), 'C:/BDO')
-        self.assertTrue(self.config.is_file())
+        (self.programa / "config.json").write_text('{"pasta_bdo": "C:/BDO"}')
+        self.assertEqual(self.repositorio.pasta_jogo(), "C:/BDO")
+        self.assertEqual(json.loads(self.config.read_text()), {"pasta_bdo": "C:/BDO"})
 
     def test_configuracao_atual_tem_prioridade(self):
-        self.ctx['salvar_pasta_bdo']('C:/Novo')
-        (self.programa / 'config.json').write_text('{"pasta_bdo": "C:/Antigo"}')
-        self.assertEqual(self.ctx['carregar_pasta_bdo_salva'](), 'C:/Novo')
+        self.repositorio.salvar(pasta_bdo="C:/Novo")
+        (self.programa / "config.json").write_text('{"pasta_bdo": "C:/Antigo"}')
+        self.assertEqual(self.repositorio.pasta_jogo(), "C:/Novo")
 
-    def test_migra_ao_lado_do_executavel(self):
-        self.ctx['sys'] = SimpleNamespace(frozen=True, executable=str(self.programa / 'app.exe'))
-        self.ctx['PASTA_PROGRAMA'] = str(self.programa / '_internal')
-        (self.programa / 'config.json').write_text('{"pasta_bdo": "C:/BDO"}')
-        self.assertEqual(self.ctx['carregar_pasta_bdo_salva'](), 'C:/BDO')
+    def test_pasta_e_preferencias_nao_se_sobrescrevem(self):
+        self.repositorio.salvar(pasta_bdo="C:/BDO")
+        ServicoPreferencias(self.repositorio).mudar("tema", "claro")
+        self.repositorio.salvar(pasta_bdo="D:/BDO")
+        self.assertEqual(json.loads(self.config.read_text(encoding="utf-8")),
+                         {"pasta_bdo": "D:/BDO", "tema": "claro"})
+
+    def test_preferencias_ausentes_ou_invalidas_usam_o_padrao(self):
+        padrao = ("sistema", True, False)
+        self.assertEqual(self.preferencias(), padrao)
+        self.dados.mkdir()
+        for conteudo in ("{", "[]", '{"tema": "azul", "verificar_atualizacoes": "nao"}', '{"tema": []}'):
+            with self.subTest(conteudo=conteudo):
+                self.config.write_text(conteudo)
+                self.assertEqual(self.preferencias(), padrao)
+
+    def test_preferencias_sao_lidas_na_proxima_abertura(self):
+        servico = ServicoPreferencias(self.repositorio)
+        for nome, valor in (("tema", "escuro"), ("verificar_atualizacoes", False),
+                            ("fechar_ao_aplicar", True)):
+            servico.mudar(nome, valor)
+        self.assertEqual(self.preferencias(), ("escuro", False, True))
+        with self.assertRaises(ValueError):
+            servico.mudar("pasta_bdo", "C:/")
 
     def test_configuracao_corrompida_ou_tipo_invalido(self):
         self.dados.mkdir()
-        for content in ('{', '[]', '{"pasta_bdo": 123}'):
-            with self.subTest(content=content):
-                self.config.write_text(content)
-                self.assertEqual(self.ctx['carregar_pasta_bdo_salva'](), '')
+        for conteudo in ("{", "[]", '{"pasta_bdo": 123}'):
+            with self.subTest(conteudo=conteudo):
+                self.config.write_text(conteudo)
+                self.assertEqual(self.repositorio.pasta_jogo(), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,4 +1,3 @@
-﻿import ast
 import ctypes
 from ctypes import wintypes
 import os
@@ -8,7 +7,10 @@ import sys
 import tkinter as tk
 import unittest
 import uuid
-from types import SimpleNamespace
+from unittest.mock import patch
+
+from bdo_manager.infraestrutura import caminhos
+from bdo_manager.infraestrutura.atalho_janela import configurar_atalho
 
 
 @unittest.skipUnless(sys.platform == 'win32', 'Propriedades da janela do Windows')
@@ -22,7 +24,7 @@ class AtalhoJanelaTests(unittest.TestCase):
     def verificar_em_processo(self, frozen):
         # Isola o ciclo de vida Tk/COM: cada variante usa uma janela e processo novos.
         code = (
-            "import runpy,sys; "
+            "import os,runpy,sys; sys.path.insert(0, os.getcwd()); "
             "suite=runpy.run_path(sys.argv[1])['AtalhoJanelaTests']; "
             "suite().verificar_atalho(sys.argv[2]=='True')"
         )
@@ -32,15 +34,9 @@ class AtalhoJanelaTests(unittest.TestCase):
 
     def verificar_atalho(self, frozen):
         pasta = Path(__file__).resolve().parents[1]
-        arvore = ast.parse((pasta / 'BDO_Mode_Manager.pyw').read_text(encoding='utf-8'))
-        arvore.body = [no for no in arvore.body if isinstance(no, ast.FunctionDef)
-                       and no.name == 'configurar_atalho_da_janela']
-        runtime = SimpleNamespace(frozen=frozen, executable=str(pasta / 'BDO Mode Manager.exe'))
-        contexto = dict(ctypes=ctypes, wintypes=wintypes, uuid=uuid, sys=runtime,
-                        subprocess=subprocess, os=os, PASTA_PROGRAMA=str(pasta),
-                        CAMINHO_ICONE=str(pasta / 'assets/bdo-mode-manager-spirit-outline.ico'),
-                        _hwnd_atalho=None)
-        exec(compile(arvore, 'atalho', 'exec'), contexto)
+        icone = str(pasta / 'assets/bdo-mode-manager-spirit-outline.ico')
+        with patch.object(caminhos, 'EMPACOTADO', frozen):
+            comando = caminhos.comando_para_reabrir()
         janela = tk.Tk()
         janela.withdraw()
         try:
@@ -49,7 +45,7 @@ class AtalhoJanelaTests(unittest.TestCase):
             user32.GetParent.argtypes = [wintypes.HWND]
             user32.GetParent.restype = wintypes.HWND
             hwnd = user32.GetParent(janela.winfo_id()) or janela.winfo_id()
-            contexto['configurar_atalho_da_janela'](hwnd)
+            configurar_atalho(hwnd, comando, icone)
             class Chave(ctypes.Structure):
                 _fields_ = [('guid', ctypes.c_ubyte * 16), ('pid', wintypes.DWORD)]
             class Valor(ctypes.Structure):
@@ -72,10 +68,10 @@ class AtalhoJanelaTests(unittest.TestCase):
             esperado = {
                 2: subprocess.list2cmdline([os.path.join(os.environ['SystemRoot'], 'System32', 'wscript.exe'),
                                            str(pasta / 'launch.vbs')]),
-                3: contexto['CAMINHO_ICONE'] + ',0',
+                3: icone + ',0',
                 4: 'BDO Mode Manager', 5: 'BDOModeManager.App'}
             if frozen:
-                esperado[2] = subprocess.list2cmdline([runtime.executable])
+                esperado[2] = subprocess.list2cmdline([sys.executable])
             try:
                 for pid, texto in esperado.items():
                     chave = Chave((ctypes.c_ubyte * 16).from_buffer_copy(uuid.UUID(
@@ -87,7 +83,7 @@ class AtalhoJanelaTests(unittest.TestCase):
                         self.assertEqual(ctypes.wstring_at(valor.dados[0]), texto)
                     finally:
                         ole32.PropVariantClear(ctypes.byref(valor))
-                contexto['configurar_atalho_da_janela'](hwnd)
+                configurar_atalho(hwnd, comando, icone)
             finally:
                 liberar(store)
         finally:

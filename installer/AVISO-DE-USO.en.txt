@@ -1,0 +1,15 @@
+BDO Mode Manager is free and open source, released under the MIT license. Its code can be viewed and reviewed directly in the GitHub repository:
+https://github.com/AirtonSerra/bdo-mode-manager
+
+When you apply a profile, the app adds DXVK DLLs to the Black Desert Online folder to enable Vulkan, and creates or updates the dxvk.conf configuration file. It does not edit the game's original executables.
+
+USING THIRD-PARTY DLLS MAY VIOLATE BLACK DESERT ONLINE POLICIES AND RESULT IN WARNINGS, SUSPENSION OR A BAN OF YOUR ACCOUNT.
+
+The app is not affiliated with Pearl Abyss and has no stated authorization from the game operator. It is up to you to check the official rules and to accept the risks and consequences of your decision to use it.
+
+The software is provided "as is", without warranty. To the maximum extent permitted by applicable law, Airton Sena (Salazas) is not liable for penalties, loss of accounts, items or data, or for any damage or loss arising from the use of the app.
+
+Read the full text of the MIT license on GitHub:
+https://github.com/AirtonSerra/bdo-mode-manager/blob/main/LICENSE
+
+The MIT license is also included with the installation in the LICENSE file. If you do not agree with the license and the conditions above, cancel the installation.
