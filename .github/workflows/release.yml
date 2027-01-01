@@ -63,16 +63,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $assets = Get-ChildItem dist/BDO-Mode-Manager-*-Setup.exe, dist/BDO-Mode-Manager-*-Setup.exe.sha256
+          $assets = Get-ChildItem dist/BDO-Mode-Manager-*-Setup.exe, dist/BDO-Mode-Manager-*-Setup.exe.sha256, dist/BDO-Mode-Manager-*-files.json, dist/BDO-Mode-Manager-*-files.bin
           gh release view "$env:RELEASE_VERSION" *> $null
           if ($LASTEXITCODE -eq 0) {
-            if ($env:RELEASE_VERSION -eq 'v1.2.0' -and '${{ github.event.forced }}' -eq 'true') {
-              # Republicação da v1.2.0 explicitamente solicitada pelo mantenedor.
-              gh release delete "$env:RELEASE_VERSION" --yes
-              if ($LASTEXITCODE -ne 0) { throw "Falha ao remover a release anterior." }
-            } else {
-              throw "A release já existe; ela não será substituída automaticamente."
-            }
+            throw "A release já existe; ela não será substituída automaticamente."
           }
           $assetPaths = @($assets.FullName)
           gh release create "$env:RELEASE_VERSION" @assetPaths --verify-tag --draft --title "BDO Mode Manager $env:RELEASE_VERSION" --notes-file "$env:RUNNER_TEMP/release-notes.md"
