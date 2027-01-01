@@ -50,7 +50,7 @@ class JanelaPrincipal:
         self.nativa = None
         self.recursos = Recursos(self.tk, dependencias.pasta_imagens)
         self.dialogos = Dialogos(self.tk, lambda: self.cores, self.recursos,
-                                 self._sair_da_bandeja)
+                                 self._reexibir)
         self.perfis = ControladorPerfis(self, dependencias.jogo, dependencias.perfis,
                                         dependencias.pasta_app)
         self.atualizacao = ControladorAtualizacao(self, dependencias.atualizacao)
@@ -73,9 +73,9 @@ class JanelaPrincipal:
     def em_dialogo(self):
         return self.tk.grab_current() is not None
 
-    def _sair_da_bandeja(self):
+    def _reexibir(self):
         if self.nativa is not None:
-            self.nativa.sair_da_bandeja()
+            self.nativa.reexibir()
 
     def fechar(self):
         self.tk.destroy()
@@ -88,13 +88,13 @@ class JanelaPrincipal:
         abrir = self.launcher.previsto()
         self.dialogos.perfil_aplicado(nome, abrira_launcher=abrir)
         if abrir:
-            self.launcher.abrir(self._fechar_se_escolhido)
+            self.launcher.abrir(self._minimizar_se_escolhido)
         else:
-            self._fechar_se_escolhido()
+            self._minimizar_se_escolhido()
 
-    def _fechar_se_escolhido(self):
-        if self._preferencias.fechar_ao_aplicar and not self._dep.atualizacao.ocupado:
-            self.tk.after_idle(self.fechar)
+    def _minimizar_se_escolhido(self):
+        if self._preferencias.minimizar_ao_aplicar:
+            self.tk.after_idle(self.nativa.minimizar)
 
     def ajustar_altura(self):
         self.tk.after_idle(self._ajustar_altura)

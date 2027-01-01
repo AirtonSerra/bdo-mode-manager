@@ -91,8 +91,8 @@ EN = {
     "Abrir o launcher depois de aplicar um perfil": "Open the launcher after applying a profile",
     "Só abre se o jogo e o launcher estiverem fechados.":
         "Only if the game and the launcher are both closed.",
-    "Fechar depois de aplicar um perfil": "Close after applying a profile",
-    "Encerra o gerenciador após a mensagem de sucesso.": "Exits the manager after the success message.",
+    "Minimizar depois de aplicar um perfil": "Minimize after applying a profile",
+    "Sai da frente depois da mensagem de sucesso.": "Gets out of the way after the success message.",
     "Minimizar para a bandeja": "Minimize to the tray",
     "O gerenciador fica só ao lado do relógio do Windows.":
         "The manager stays only next to the Windows clock.",

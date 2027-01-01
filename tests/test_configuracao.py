@@ -18,7 +18,7 @@ class ConfiguracaoTests(unittest.TestCase):
 
     def preferencias(self):
         servico = ServicoPreferencias(self.repositorio)
-        return servico.tema, servico.verificar_atualizacoes, servico.fechar_ao_aplicar
+        return servico.tema, servico.verificar_atualizacoes, servico.minimizar_ao_aplicar
 
     def test_cria_dados_fora_da_instalacao(self):
         self.repositorio.salvar(pasta_bdo="C:/Jogos/BDO")
@@ -43,7 +43,7 @@ class ConfiguracaoTests(unittest.TestCase):
                          {"pasta_bdo": "D:/BDO", "tema": "claro"})
 
     def test_preferencias_ausentes_ou_invalidas_usam_o_padrao(self):
-        padrao = ("sistema", True, False)
+        padrao = ("sistema", True, True)
         self.assertEqual(self.preferencias(), padrao)
         self.dados.mkdir()
         for conteudo in ("{", "[]", '{"tema": "azul", "verificar_atualizacoes": "nao"}', '{"tema": []}'):
@@ -51,12 +51,18 @@ class ConfiguracaoTests(unittest.TestCase):
                 self.config.write_text(conteudo)
                 self.assertEqual(self.preferencias(), padrao)
 
+    def test_padrao_das_opcoes_de_comportamento(self):
+        servico = ServicoPreferencias(self.repositorio)
+        self.assertTrue(servico.abrir_launcher)
+        self.assertTrue(servico.minimizar_ao_aplicar)
+        self.assertFalse(servico.minimizar_para_bandeja)
+
     def test_preferencias_sao_lidas_na_proxima_abertura(self):
         servico = ServicoPreferencias(self.repositorio)
         for nome, valor in (("tema", "escuro"), ("verificar_atualizacoes", False),
-                            ("fechar_ao_aplicar", True)):
+                            ("minimizar_ao_aplicar", False)):
             servico.mudar(nome, valor)
-        self.assertEqual(self.preferencias(), ("escuro", False, True))
+        self.assertEqual(self.preferencias(), ("escuro", False, False))
         with self.assertRaises(ValueError):
             servico.mudar("pasta_bdo", "C:/")
 

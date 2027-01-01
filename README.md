@@ -79,9 +79,9 @@ Na aba **Configurações**, você pode:
 - escolher o tema **Igual ao Windows**, **Claro** ou **Escuro**, aplicado na hora;
 - escolher o idioma **Igual ao Windows**, **Português**, **English** ou **Español**. Por padrão, o aplicativo segue o idioma do Windows e usa inglês quando não há tradução para ele;
 - ligar ou desligar a procura de atualizações ao abrir o aplicativo;
-- abrir o launcher do Black Desert depois de aplicar um perfil, desde que o jogo e o launcher estejam fechados (ligado por padrão). O launcher solicita permissão de administrador;
-- fechar o gerenciador automaticamente depois de aplicar um perfil (desligado por padrão);
-- minimizar para a bandeja do Windows, ao lado do relógio (desligado por padrão). Clique no ícone para reabrir a janela ou use o botão direito para abrir ou fechar o gerenciador.
+- abrir o launcher do Black Desert depois de aplicar um perfil, desde que o jogo e o launcher estejam fechados (ligado por padrão). Na versão da Steam, a abertura é feita pela própria Steam. O launcher pode solicitar permissão de administrador;
+- minimizar o gerenciador depois de aplicar um perfil (ligado por padrão);
+- minimizar para a bandeja do Windows, ao lado do relógio (desligado por padrão). Vale também para a opção anterior. Clique no ícone para reabrir a janela ou use o botão direito para abrir ou fechar o gerenciador.
 
 Apenas uma instância fica aberta por sessão do Windows: abrir o gerenciador novamente traz a janela existente para frente e a restaura se estiver minimizada, inclusive ao executar outra cópia em uma pasta diferente.
 

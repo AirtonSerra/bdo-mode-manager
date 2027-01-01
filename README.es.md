@@ -81,9 +81,9 @@ En la pestaña **Configuración** puedes:
 - elegir el tema **Igual que Windows**, **Claro** u **Oscuro**, que se aplica al momento;
 - elegir el idioma: **Igual que Windows**, **Português**, **English** o **Español**;
 - activar o desactivar la búsqueda de actualizaciones al abrir;
-- abrir el launcher de Black Desert después de aplicar un perfil, siempre que el juego y el launcher estén cerrados (activado de forma predeterminada). El launcher solicita permiso de administrador;
-- cerrar el gestor automáticamente después de aplicar un perfil (desactivado de forma predeterminada);
-- minimizar a la bandeja de Windows, junto al reloj (desactivado de forma predeterminada). Haz clic en el icono para volver a abrir la ventana, o usa el botón derecho para abrir o cerrar el gestor.
+- abrir el launcher de Black Desert después de aplicar un perfil, siempre que el juego y el launcher estén cerrados (activado de forma predeterminada). En la versión de Steam, lo abre la propia Steam. El launcher puede solicitar permiso de administrador;
+- minimizar el gestor después de aplicar un perfil (activado de forma predeterminada);
+- minimizar a la bandeja de Windows, junto al reloj (desactivado de forma predeterminada). También se aplica a la opción anterior. Haz clic en el icono para volver a abrir la ventana, o usa el botón derecho para abrir o cerrar el gestor.
 
 Solo se abre una instancia por sesión de Windows: al abrir el gestor de nuevo, la ventana existente pasa al frente y se restaura si estaba minimizada, incluso si ejecutas otra copia desde otra carpeta.
 

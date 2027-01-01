@@ -90,7 +90,7 @@ Fora do pacote: `game_modes/<Perfil>/dxvk.conf` (perfis), `bin64/` (DLLs destina
 - **Idioma padrão:** segue o idioma de exibição do Windows, nunca a região ou o país, e ignora a variante
   (qualquer espanhol é espanhol). Sem tradução, usa inglês. Vale igual no app e no instalador.
 - **Launcher:** só abre com o jogo e o launcher fechados, a opção ligada (padrão) e o EXE na pasta do jogo; se a consulta de processos falhar, não abre.
-  Recusar a autorização do Windows não é erro. Nunca abra o launcher real em testes.
+  Instalação da Steam abre por `steam://`; a outra, pelo EXE. Recusar a autorização do Windows não é erro. Nunca abra o launcher real em testes.
 - **Threads:** rede, busca em disco e download rodam em thread e publicam em `queue.Queue`. Só a thread
   Tk acessa widgets, por `app.agendar`.
 - **Diálogos:** use `Dialogos`, não o `messagebox` do Tkinter.

@@ -13,8 +13,8 @@ _OPCOES = (
      "Apenas avisa. Nada é baixado sem a sua confirmação."),
     ("abrir_launcher", "Abrir o launcher depois de aplicar um perfil",
      "Só abre se o jogo e o launcher estiverem fechados."),
-    ("fechar_ao_aplicar", "Fechar depois de aplicar um perfil",
-     "Encerra o gerenciador após a mensagem de sucesso."),
+    ("minimizar_ao_aplicar", "Minimizar depois de aplicar um perfil",
+     "Sai da frente depois da mensagem de sucesso."),
     ("minimizar_para_bandeja", "Minimizar para a bandeja",
      "O gerenciador fica só ao lado do relógio do Windows."),
 )

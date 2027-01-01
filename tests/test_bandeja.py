@@ -62,12 +62,18 @@ class BandejaTests(unittest.TestCase):
                 self.nativa.trazer_para_frente()
 
     def test_segunda_abertura_e_dialogo_tiram_da_bandeja(self):
-        for voltar in (lambda: self.enviar(janela_nativa.MENSAGEM_ATIVAR), self.nativa.sair_da_bandeja):
+        for voltar in (lambda: self.enviar(janela_nativa.MENSAGEM_ATIVAR), self.nativa.reexibir):
             self.nativa.minimizar()
             self.assertFalse(self.visivel())
             voltar()
             self.assertTrue(self.visivel())
             self.assertFalse(self.icone.visivel)
+
+    def test_mensagem_restaura_janela_minimizada(self):
+        self.ligada = False
+        self.nativa.minimizar()
+        self.nativa.reexibir()
+        self.assertFalse(self.user32.IsIconic(self.nativa.hwnd))
 
     def test_com_mensagem_aberta_nao_esconde_a_janela(self):
         popup = tk.Toplevel(self.tk)

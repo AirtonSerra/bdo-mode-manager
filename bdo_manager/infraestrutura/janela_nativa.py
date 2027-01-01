@@ -87,8 +87,9 @@ class JanelaNativa:
         self._user32.ShowWindow(self.hwnd, SW_HIDE)
         return True
 
-    def sair_da_bandeja(self):
-        if self._bandeja.visivel:
+    def reexibir(self):
+        """Traz a janela de volta se ela estiver minimizada ou na bandeja."""
+        if self._bandeja.visivel or self._user32.IsIconic(self.hwnd):
             self.trazer_para_frente()
 
     def trazer_para_frente(self):

@@ -81,9 +81,9 @@ In the **Settings** tab you can:
 - choose the **Match Windows**, **Light** or **Dark** theme, applied right away;
 - choose the language: **Match Windows**, **Português**, **English** or **Español**;
 - turn the update check on startup on or off;
-- open the Black Desert launcher after applying a profile, as long as the game and the launcher are both closed (on by default). The launcher asks for administrator permission;
-- close the manager automatically after applying a profile (off by default);
-- minimize to the Windows tray, next to the clock (off by default). Click the icon to reopen the window, or right-click it to open or close the manager.
+- open the Black Desert launcher after applying a profile, as long as the game and the launcher are both closed (on by default). For the Steam version, Steam itself opens it. The launcher may ask for administrator permission;
+- minimize the manager after applying a profile (on by default);
+- minimize to the Windows tray, next to the clock (off by default). This also applies to the previous option. Click the icon to reopen the window, or right-click it to open or close the manager.
 
 Only one instance runs per Windows session: opening the manager again brings the existing window to the front and restores it if minimized, even when you run another copy from a different folder.
 

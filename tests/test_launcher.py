@@ -1,8 +1,9 @@
 from pathlib import Path
 import queue
+import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from bdo_manager.aplicacao.launcher import ServicoLauncher
 from bdo_manager.infraestrutura import launcher
@@ -19,7 +20,7 @@ class LauncherTests(unittest.TestCase):
         self.servico = ServicoLauncher(Mock(pasta="C:/BDO"), self.processos, self.existe, self.abrir)
         self.app = Mock()
         self.app.em_dialogo.return_value = False
-        self.preferencias = SimpleNamespace(abrir_launcher=True, fechar_ao_aplicar=True)
+        self.preferencias = SimpleNamespace(abrir_launcher=True, minimizar_ao_aplicar=True)
         self.controlador = ControladorLauncher(self.app, self.servico, self.preferencias)
 
     def test_so_abre_com_jogo_e_launcher_fechados(self):
@@ -63,6 +64,17 @@ class LauncherTests(unittest.TestCase):
             launcher.abrir_launcher("C:\\BDO")
         startfile.assert_called_once_with("C:\\BDO\\BlackDesertLauncher.exe", cwd="C:\\BDO")
 
+    def test_edicao_da_steam_abre_pela_steam(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            jogo = Path(pasta, "steamapps", "common", "Black Desert Online")
+            jogo.mkdir(parents=True)
+            with patch.object(launcher.os, "startfile", create=True) as startfile:
+                launcher.abrir_launcher(str(jogo))
+                self.assertTrue(startfile.call_args.args[0].endswith("BlackDesertLauncher.exe"))
+                Path(pasta, "steamapps", "appmanifest_582660.acf").touch()
+                launcher.abrir_launcher(str(jogo) + "\\")
+        startfile.assert_called_with("steam://rungameid/582660")
+
     def test_falha_avisa_e_mantem_o_app_aberto(self):
         self.abrir.side_effect = FileNotFoundError()
         resultados, concluir = queue.Queue(), Mock()
@@ -72,16 +84,23 @@ class LauncherTests(unittest.TestCase):
         self.app.dialogos.erro.assert_called_once()
         concluir.assert_not_called()
 
-    def test_app_so_fecha_depois_de_abrir_o_launcher(self):
+    def test_app_so_minimiza_depois_de_abrir_o_launcher(self):
         janela = Mock(_preferencias=self.preferencias)
         janela.launcher.previsto.return_value = True
         JanelaPrincipal.perfil_aplicado(janela, "Batata")
         janela.dialogos.perfil_aplicado.assert_called_once_with("Batata", abrira_launcher=True)
-        janela.launcher.abrir.assert_called_once_with(janela._fechar_se_escolhido)
-        janela._fechar_se_escolhido.assert_not_called()
+        janela.launcher.abrir.assert_called_once_with(janela._minimizar_se_escolhido)
+        janela._minimizar_se_escolhido.assert_not_called()
         janela.launcher.previsto.return_value = False
         JanelaPrincipal.perfil_aplicado(janela, "Original")
-        janela._fechar_se_escolhido.assert_called_once()
+        janela._minimizar_se_escolhido.assert_called_once()
+
+    def test_minimiza_so_se_a_opcao_estiver_ligada(self):
+        for ligada in (True, False):
+            janela = Mock(_preferencias=SimpleNamespace(minimizar_ao_aplicar=ligada))
+            JanelaPrincipal._minimizar_se_escolhido(janela)
+            self.assertEqual(janela.tk.after_idle.mock_calls,
+                             [call(janela.nativa.minimizar)] if ligada else [])
 
 
 if __name__ == "__main__":

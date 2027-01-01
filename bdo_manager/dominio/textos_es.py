@@ -99,8 +99,8 @@ ES = {
         "Solo avisa. No se descarga nada sin tu confirmación.",
     "Abrir o launcher depois de aplicar um perfil": "Abrir el launcher después de aplicar un perfil",
     "Só abre se o jogo e o launcher estiverem fechados.": "Solo si el juego y el launcher están cerrados.",
-    "Fechar depois de aplicar um perfil": "Cerrar después de aplicar un perfil",
-    "Encerra o gerenciador após a mensagem de sucesso.": "Cierra el gestor tras el mensaje de éxito.",
+    "Minimizar depois de aplicar um perfil": "Minimizar después de aplicar un perfil",
+    "Sai da frente depois da mensagem de sucesso.": "Se aparta tras el mensaje de éxito.",
     "Minimizar para a bandeja": "Minimizar a la bandeja",
     "O gerenciador fica só ao lado do relógio do Windows.":
         "El gestor queda solo junto al reloj de Windows.",
