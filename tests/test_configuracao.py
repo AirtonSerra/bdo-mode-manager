@@ -18,7 +18,7 @@ class ConfiguracaoTests(unittest.TestCase):
 
     def preferencias(self):
         servico = ServicoPreferencias(self.repositorio)
-        return servico.tema, servico.verificar_atualizacoes, servico.minimizar_ao_aplicar
+        return servico.tema, servico.verificar_atualizacoes, servico.ao_aplicar
 
     def test_cria_dados_fora_da_instalacao(self):
         self.repositorio.salvar(pasta_bdo="C:/Jogos/BDO")
@@ -43,26 +43,50 @@ class ConfiguracaoTests(unittest.TestCase):
                          {"pasta_bdo": "D:/BDO", "tema": "claro"})
 
     def test_preferencias_ausentes_ou_invalidas_usam_o_padrao(self):
-        padrao = ("sistema", True, True)
+        padrao = ("sistema", True, "nada")
         self.assertEqual(self.preferencias(), padrao)
         self.dados.mkdir()
-        for conteudo in ("{", "[]", '{"tema": "azul", "verificar_atualizacoes": "nao"}', '{"tema": []}'):
+        for conteudo in ("{", "[]", '{"tema": "azul", "verificar_atualizacoes": "nao"}', '{"tema": []}',
+                         '{"ao_aplicar": "sumir"}', '{"ao_aplicar": []}'):
             with self.subTest(conteudo=conteudo):
                 self.config.write_text(conteudo)
                 self.assertEqual(self.preferencias(), padrao)
 
     def test_padrao_das_opcoes_de_comportamento(self):
         servico = ServicoPreferencias(self.repositorio)
-        self.assertTrue(servico.abrir_launcher)
-        self.assertTrue(servico.minimizar_ao_aplicar)
+        self.assertEqual(servico.abrir_jogo, "nao")
+        self.assertEqual(servico.ao_aplicar, "nada")
+        self.assertEqual((servico.tema, servico.idioma), ("sistema", "sistema"))
+        self.assertTrue(servico.verificar_atualizacoes)
         self.assertFalse(servico.minimizar_para_bandeja)
+
+    def test_escolha_da_versao_1_4_0_e_mantida(self):
+        self.dados.mkdir()
+        for antiga, nova in (("false", "nada"), ("true", "minimizar")):
+            self.config.write_text('{"minimizar_ao_aplicar": %s}' % antiga)
+            self.assertEqual(ServicoPreferencias(self.repositorio).ao_aplicar, nova)
+        for antiga, nova in (("false", "nao"), ("true", "launcher")):
+            self.config.write_text('{"abrir_launcher": %s}' % antiga)
+            self.assertEqual(ServicoPreferencias(self.repositorio).abrir_jogo, nova)
+        ServicoPreferencias(self.repositorio).mudar("ao_aplicar", "fechar")
+        self.assertEqual(ServicoPreferencias(self.repositorio).ao_aplicar, "fechar")
+
+    def test_arquivo_de_inicializacao_precisa_estar_definido(self):
+        self.dados.mkdir()
+        for conteudo, esperado in (('{"abrir_jogo": "arquivo"}', "nao"),
+                                   ('{"abrir_jogo": "arquivo", "arquivo_inicializacao": 3}', "nao"),
+                                   ('{"abrir_jogo": "arquivo", "arquivo_inicializacao": "C:/a.bat"}',
+                                    "arquivo")):
+            with self.subTest(conteudo=conteudo):
+                self.config.write_text(conteudo)
+                self.assertEqual(ServicoPreferencias(self.repositorio).abrir_jogo, esperado)
 
     def test_preferencias_sao_lidas_na_proxima_abertura(self):
         servico = ServicoPreferencias(self.repositorio)
         for nome, valor in (("tema", "escuro"), ("verificar_atualizacoes", False),
-                            ("minimizar_ao_aplicar", False)):
+                            ("ao_aplicar", "fechar")):
             servico.mudar(nome, valor)
-        self.assertEqual(self.preferencias(), ("escuro", False, False))
+        self.assertEqual(self.preferencias(), ("escuro", False, "fechar"))
         with self.assertRaises(ValueError):
             servico.mudar("pasta_bdo", "C:/")
 

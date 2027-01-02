@@ -3,7 +3,8 @@
 import tkinter as tk
 
 from .barra_titulo import BarraTitulo
-from .componentes import ALTURA_ABA, Aba, Cartao
+from .componentes import ALTURA_ABA, Aba, Botao, Cartao
+from .dica import Dica
 from .pagina_configuracoes import PaginaConfiguracoes
 from .pagina_perfis import PaginaPerfis
 from .paletas import FONTE, FONTE_FORTE
@@ -27,7 +28,8 @@ class Visao(tk.Frame):
         fichario, area = self._montar_fichario()
         self.perfis = PaginaPerfis(area, cores, recursos, acoes.selecionar_pasta, acoes.aplicar)
         self.configuracoes = PaginaConfiguracoes(area, cores, recursos, preferencias,
-                                                 acoes.mudar_tema, acoes.mudar_idioma)
+                                                 acoes.mudar_tema, acoes.mudar_idioma,
+                                                 acoes.mudar_abertura)
         self._abas = {}
         posicao = 14
         for nome, texto, pagina in (("perfis", tr("Perfis"), self.perfis),
@@ -37,7 +39,15 @@ class Visao(tk.Frame):
             botao.place(x=posicao, y=0)
             posicao += botao.winfo_reqwidth() + 4
             self._abas[nome] = (pagina, botao)
+        self._montar_feedback(fichario, acoes.enviar_feedback)
         self.mostrar_aba(aba)
+
+    def _montar_feedback(self, fichario, comando):
+        """No canto oposto às abas: junto de minimizar, receberia cliques por engano."""
+        self.feedback = Botao(fichario, self._cores, fundo=self._cores["topo"], altura=28, margem=12,
+                              text=tr("Enviar feedback"), font=(FONTE, 9), command=comando)
+        self.feedback.place(relx=1, x=0, y=(ALTURA_ABA - 28) // 2 - 2, anchor="ne")
+        Dica(self.feedback, self._cores, tr("Abre o Discord do BDO Mode Manager."))
 
     def _montar_cabecalho(self, recursos):
         fundo = self._cores["topo"]

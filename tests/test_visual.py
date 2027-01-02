@@ -1,7 +1,13 @@
 import tkinter as tk
 import unittest
+from unittest.mock import Mock, patch
 
+from bdo_manager.infraestrutura import comunidade
 from bdo_manager.interface import componentes, desenho, paletas
+from bdo_manager.interface.barra_titulo import BarraTitulo
+from bdo_manager.interface.dica import Ajuda
+from bdo_manager.interface.janela import JanelaPrincipal
+from bdo_manager.interface.visao import Visao
 
 
 class PaletaTests(unittest.TestCase):
@@ -68,6 +74,22 @@ class DesenhoTests(unittest.TestCase):
         self.assertEqual(componentes.encurtar_meio("C:\\BDO", len, 30), "C:\\BDO")
 
 
+class AjudaTests(unittest.TestCase):
+    def test_clique_mostra_a_explicacao_e_sair_esconde(self):
+        raiz = tk.Tk()
+        self.addCleanup(raiz.destroy)
+        ajuda = Ajuda(raiz, paletas.CLARO)
+        ajuda.pack()
+        ajuda.dica.texto = "Explicação"
+        raiz.update()
+        self.assertEqual((ajuda.winfo_width(), ajuda.winfo_height()), (20, 20))  # Círculo.
+        ajuda.invoke()
+        ajuda.invoke()  # Repetir não deixa uma segunda janela aberta.
+        self.assertEqual(sum(isinstance(w, tk.Toplevel) for w in ajuda.winfo_children()), 1)
+        ajuda.dica.ocultar()
+        self.assertIsNone(ajuda.dica.popup)
+
+
 class BotaoTests(unittest.TestCase):
     def setUp(self):
         self.root = tk.Tk()
@@ -91,6 +113,49 @@ class BotaoTests(unittest.TestCase):
         self.assertEqual(str(botao.cget("fg")), paletas.CLARO["primario_texto"])
         botao.invoke()
         self.assertEqual(chamadas, [1])
+
+
+class BarraTituloTests(unittest.TestCase):
+    def test_botao_perde_o_realce_antes_de_minimizar(self):
+        janela = tk.Tk()
+        self.addCleanup(janela.destroy)
+        janela.geometry("520x60")
+        cores_ao_acionar = []
+        barra = BarraTitulo(janela, paletas.CLARO, Mock(titulo=""),
+                            lambda: cores_ao_acionar.append(botao["bg"]), Mock())
+        barra.pack(fill="x")
+        janela.update()
+        botao = [w for w in barra.winfo_children() if isinstance(w, tk.Button)][1]
+        botao.event_generate("<Enter>")
+        self.assertEqual(botao["bg"], paletas.CLARO["topo_ativo"])
+        botao.event_generate("<ButtonPress-1>")
+        botao.event_generate("<ButtonRelease-1>")
+        self.assertEqual(cores_ao_acionar, [paletas.CLARO["topo"]])
+        self.assertEqual((botao["bg"], botao["state"]), (paletas.CLARO["topo"], "normal"))
+
+
+class FeedbackTests(unittest.TestCase):
+    def test_botao_chama_a_acao(self):
+        janela, acao = tk.Tk(), Mock()
+        self.addCleanup(janela.destroy)
+        fichario = tk.Frame(janela)
+        visao = Mock(_cores=paletas.CLARO)
+        Visao._montar_feedback(visao, fichario, acao)
+        visao.feedback.invoke()
+        acao.assert_called_once_with()
+
+    def test_abre_o_convite_e_mostra_o_endereco_se_falhar(self):
+        janela = Mock()
+        janela._dep.convite_discord = comunidade.CONVITE_DISCORD
+        JanelaPrincipal.enviar_feedback(janela)
+        janela._dep.abrir_discord.assert_called_once_with()
+        janela.dialogos.erro.assert_not_called()
+        janela._dep.abrir_discord.side_effect = OSError()
+        JanelaPrincipal.enviar_feedback(janela)
+        self.assertIn(comunidade.CONVITE_DISCORD, janela.dialogos.erro.call_args.args[1])
+        with patch.object(comunidade.os, "startfile", create=True) as startfile:
+            comunidade.abrir_discord()
+        startfile.assert_called_once_with(comunidade.CONVITE_DISCORD)
 
 
 class InterruptorTests(unittest.TestCase):

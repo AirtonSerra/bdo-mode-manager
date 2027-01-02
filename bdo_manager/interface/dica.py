@@ -2,7 +2,10 @@
 
 import tkinter as tk
 
+from .componentes import Botao
 from .paletas import FONTE
+
+_LADO_AJUDA = 20
 
 
 class Dica:
@@ -52,3 +55,16 @@ class Dica:
         if self.popup is not None:
             self.popup.destroy()
             self.popup = None
+
+
+class Ajuda(Botao):
+    """Interrogação que explica a opção ao lado; clique ou Enter mostram na hora."""
+
+    def __init__(self, pai, cores):
+        super().__init__(pai, cores, altura=_LADO_AJUDA, largura=_LADO_AJUDA, raio=_LADO_AJUDA // 2,
+                         text="?", font=(FONTE, 9), command=self._mostrar)
+        self.dica = Dica(self, cores)
+
+    def _mostrar(self):
+        self.dica.ocultar()
+        self.dica.mostrar()

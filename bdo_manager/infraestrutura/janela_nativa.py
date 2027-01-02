@@ -4,6 +4,7 @@ import ctypes
 from ctypes import wintypes
 import os
 
+from .animacao_bandeja import AnimacaoBandeja
 from .atalho_janela import configurar_atalho
 from .bandeja import ABRIR, FECHAR, IconeBandeja
 from .instancia_unica import MENSAGEM_ATIVAR
@@ -11,12 +12,16 @@ from .instancia_unica import MENSAGEM_ATIVAR
 GWL_WNDPROC, GWL_STYLE, GWL_EXSTYLE = -4, -16, -20
 SW_HIDE, SW_MINIMIZE, SW_RESTORE = 0, 6, 9
 WM_DESTROY, WM_CLOSE, WM_SYSCOMMAND, SC_MINIMIZE = 0x0002, 0x0010, 0x0112, 0xF020
+WM_TIMER = 0x0113
+# Tempo para o Tk pintar a janela reaberta, ainda coberta pela imagem da animação.
+TEMPO_PINTURA_MS, TEMPORIZADOR_PINTURA = 120, 0xBD0
 
 
 class JanelaNativa:
     def __init__(self, id_tk, icone, comando, usar_bandeja=lambda: False):
         self._id_tk, self._icone, self._comando = id_tk, icone, comando
         self._usar_bandeja, self._bandeja = usar_bandeja, IconeBandeja()
+        self._animacao = AnimacaoBandeja()
         self.hwnd = None
         self._procedimento = self._procedimento_original = None
         self._icones = []
@@ -35,6 +40,9 @@ class JanelaNativa:
                 (user32.ShowWindow, [wintypes.HWND, ctypes.c_int], wintypes.BOOL),
                 (user32.SetForegroundWindow, [wintypes.HWND], wintypes.BOOL),
                 (user32.IsIconic, [wintypes.HWND], wintypes.BOOL),
+                (user32.SetTimer, [wintypes.HWND, ctypes.c_size_t, wintypes.UINT, ctypes.c_void_p],
+                 ctypes.c_size_t),
+                (user32.KillTimer, [wintypes.HWND, ctypes.c_size_t], wintypes.BOOL),
                 (user32.GetWindow, [wintypes.HWND, wintypes.UINT], wintypes.HWND),
                 (user32.PostMessageW, mensagem, wintypes.BOOL),
                 (user32.GetWindowLongW, [wintypes.HWND, ctypes.c_int], wintypes.LONG),
@@ -84,7 +92,9 @@ class JanelaNativa:
             return False  # Há uma mensagem aberta, que ficaria sozinha na tela.
         if not self._bandeja.visivel and not self._bandeja.mostrar(self.hwnd, self._icones[0]):
             return False
-        self._user32.ShowWindow(self.hwnd, SW_HIDE)
+        self._user32.KillTimer(self.hwnd, TEMPORIZADOR_PINTURA)
+        self._animacao.recolher(self.hwnd, self._bandeja.posicao(),
+                                lambda: self._user32.ShowWindow(self.hwnd, SW_HIDE))
         return True
 
     def reexibir(self):
@@ -94,6 +104,9 @@ class JanelaNativa:
 
     def trazer_para_frente(self):
         if self.hwnd:
+            if self._bandeja.visivel:
+                self._animacao.expandir(self._bandeja.posicao())
+                self._user32.SetTimer(self.hwnd, TEMPORIZADOR_PINTURA, TEMPO_PINTURA_MS, None)
             self._user32.ShowWindow(self.hwnd, SW_RESTORE)
             self._user32.SetForegroundWindow(self.hwnd)
             self._bandeja.remover()
@@ -145,7 +158,12 @@ class JanelaNativa:
         if mensagem == WM_SYSCOMMAND and wparam & 0xFFF0 == SC_MINIMIZE:  # Clique na barra de tarefas.
             if self._esconder_na_bandeja():
                 return 0
+        if mensagem == WM_TIMER and wparam == TEMPORIZADOR_PINTURA:
+            self._user32.KillTimer(hwnd, TEMPORIZADOR_PINTURA)
+            self._animacao.encerrar()
+            return 0
         if mensagem == WM_DESTROY:
+            self._animacao.encerrar()
             self._bandeja.remover()
         pedido = self._bandeja.tratar(mensagem, lparam)
         if pedido == ABRIR:

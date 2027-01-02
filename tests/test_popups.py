@@ -48,7 +48,7 @@ class PopupTests(unittest.TestCase):
         self.verificar(ESCURO, lambda d: d.confirmar("Teste", "Mensagem"), "fechar", False)
 
     def test_perfil_aplicado_claro(self):
-        self.verificar(CLARO, lambda d: d.perfil_aplicado("Semi Batata"), "OK", "ok")
+        self.verificar(CLARO, lambda d: d.perfil_aplicado("Semi Batata", "Mensagem"), "OK", "ok")
 
     def test_erro_longo_escuro(self):
         self.verificar(ESCURO, lambda d: d.erro("Teste", "Linha de detalhe\n" * 40), "OK", "ok")

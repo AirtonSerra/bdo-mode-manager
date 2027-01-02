@@ -89,8 +89,11 @@ Fora do pacote: `game_modes/<Perfil>/dxvk.conf` (perfis), `bin64/` (DLLs destina
   `tests/test_idiomas.py` falha se faltar ou sobrar tradução.
 - **Idioma padrão:** segue o idioma de exibição do Windows, nunca a região ou o país, e ignora a variante
   (qualquer espanhol é espanhol). Sem tradução, usa inglês. Vale igual no app e no instalador.
-- **Launcher:** só abre com o jogo e o launcher fechados, a opção ligada (padrão) e o EXE na pasta do jogo; se a consulta de processos falhar, não abre.
+- **Launcher:** só abre com o jogo e o launcher fechados, a opção em `launcher` (o padrão é `nao`) e o EXE na pasta do jogo; se a consulta de processos falhar, não abre.
+  Com `abrir_jogo` em `arquivo`, executa o arquivo do usuário no lugar do launcher, com as mesmas condições. Se o arquivo sumir, a mensagem de sucesso avisa e o app fica aberto. `.bat` e `.cmd` abrem
+  como administrador, senão o Windows ignora o `start /affinity` no launcher. Atalhos são recusados: o seletor do Tk devolve só o destino, sem os parâmetros.
   Instalação da Steam abre por `steam://`; a outra, pelo EXE. Recusar a autorização do Windows não é erro. Nunca abra o launcher real em testes.
+- **Feedback:** o botão na linha das abas abre o convite de `infraestrutura/comunidade.py`, gravado nas versões instaladas; o convite não pode ser apagado no Discord.
 - **Threads:** rede, busca em disco e download rodam em thread e publicam em `queue.Queue`. Só a thread
   Tk acessa widgets, por `app.agendar`.
 - **Diálogos:** use `Dialogos`, não o `messagebox` do Tkinter.
@@ -100,9 +103,10 @@ Fora do pacote: `game_modes/<Perfil>/dxvk.conf` (perfis), `bin64/` (DLLs destina
   existentes, as abas ficam sempre montadas e a troca de tema monta a interface nova por baixo da atual.
   O Windows pinta botões nativos de cinza-claro antes do Tk: janelas novas nascem com `-alpha` 0 e só aparecem
   depois de pintadas (`JanelaPrincipal._revelar`, `_Popup.exibir`).
-- **Bandeja:** `JanelaNativa` só esconde a janela se o ícone for registrado; senão, minimiza. Clique no ícone, segunda
-  abertura e qualquer mensagem de `Dialogos` a trazem de volta. `infraestrutura/bandeja.py` roda dentro do procedimento da
-  janela: somente Win32, sem chamadas Tk.
+- **Bandeja:** `JanelaNativa` só esconde a janela se o ícone for registrado; senão, minimiza. O Windows só anima em direção à barra de
+  tarefas: `animacao_bandeja.py` move uma imagem da janela até o ícone e de volta, e respeita a opção de efeitos de animação do
+  Windows. Clique no ícone, segunda abertura e qualquer mensagem de `Dialogos` a trazem de volta. `bandeja.py` e
+  `animacao_bandeja.py` rodam dentro do procedimento da janela: somente Win32, sem chamadas Tk.
 - **Botões:** use `componentes.Botao`. O Tk cobre com uma trama a imagem de botões nativos desativados.
 - **Preferências:** grave com `ServicoPreferencias.mudar` ou `RepositorioConfiguracao.salvar`, que preserva os demais campos do `config.json`.
 - **Jogo aberto:** toda alteração passa por `ServicoPerfis.aplicar`, que consulta os processos antes. Se a consulta de
@@ -136,7 +140,7 @@ Fora do pacote: `game_modes/<Perfil>/dxvk.conf` (perfis), `bin64/` (DLLs destina
 - **Novo texto no instalador:** chave em todos os `installer/idiomas/*.isl`, usada por `CustomMessage` ou `{cm:}`.
 - **Mudança no README ou no aviso de uso:** repita em todos os idiomas.
 - **Nova imagem:** `FILES` em `package_release.py` e `build_windows.py`. Módulos em `bdo_manager/` entram sozinhos.
-- **Nova preferência:** `ServicoPreferencias` e `_OPCOES` em `pagina_configuracoes.py`. A aba está no limite de altura para
+- **Nova preferência:** `ServicoPreferencias` e, em `pagina_configuracoes.py`, `_OPCOES` (liga e desliga) ou `_montar_escolha` (várias opções); a explicação vai em `_ajuda` (o "?"). A aba está no limite de altura para
   telas de 768 px (`tests/test_idiomas.py`): outra opção exige rolagem ou reorganização.
 - **DLLs DXVK:** `COMPONENTS`, listas de build e pacote, e `docs/semi-potato.md`. A DLL incluída é modificada e
   aceita LOD até 100000; a oficial limita a +1, o que quebraria Batata e Semi Batata.

@@ -10,7 +10,7 @@ from .aplicacao.launcher import ServicoLauncher
 from .aplicacao.perfis import ServicoPerfis
 from .aplicacao.preferencias import ServicoPreferencias
 from .dominio.erros import ErroAtualizacao
-from .infraestrutura import atualizacao_rapida, caminhos, releases
+from .infraestrutura import atualizacao_rapida, caminhos, comunidade, launcher, releases
 from .infraestrutura.atalho_janela import identificar_processo
 from .infraestrutura.busca_jogo import pasta_valida, procurar_jogo
 from .infraestrutura.componentes_jogo import cleanup_for_uninstall
@@ -19,7 +19,6 @@ from .infraestrutura.idioma_windows import idioma_do_windows
 from .infraestrutura.instancia_unica import (adquirir_instancia_unica, ativar_janela_existente,
                                              liberar_instancia_unica)
 from .infraestrutura.janela_nativa import JanelaNativa
-from .infraestrutura.launcher import abrir_launcher, launcher_existe
 from .infraestrutura.perfis_disco import CatalogoPerfis, InstalacaoJogo
 from .infraestrutura.processos import listar_processos
 from .infraestrutura.tema_windows import windows_usa_tema_escuro
@@ -75,13 +74,14 @@ def montar_janela(instancia):
         atualizacao=ServicoAtualizacao(
             ler_versao(), releases, atualizacao_rapida, caminhos.PASTA_DADOS,
             caminhos.PASTA_APP if caminhos.EMPACOTADO else None),
-        launcher=ServicoLauncher(jogo, listar_processos, launcher_existe, abrir_launcher),
+        launcher=ServicoLauncher(jogo, listar_processos, launcher),
         criar_janela_nativa=lambda id_tk: JanelaNativa(
             id_tk, caminhos.ICONE, caminhos.comando_para_reabrir(),
             lambda: preferencias.minimizar_para_bandeja),
         windows_usa_tema_escuro=windows_usa_tema_escuro,
         idioma_do_windows=idioma_do_windows,
         abrir_nova_versao=lambda: abrir_nova_versao(instancia),
+        abrir_discord=comunidade.abrir_discord, convite_discord=comunidade.CONVITE_DISCORD,
         icone=caminhos.ICONE, pasta_imagens=caminhos.PASTA_IMAGENS, pasta_app=caminhos.PASTA_APP))
 
 

@@ -81,9 +81,9 @@ In the **Settings** tab you can:
 - choose the **Match Windows**, **Light** or **Dark** theme, applied right away;
 - choose the language: **Match Windows**, **Português**, **English** or **Español**;
 - turn the update check on startup on or off;
-- open the Black Desert launcher after applying a profile, as long as the game and the launcher are both closed (on by default). For the Steam version, Steam itself opens it. The launcher may ask for administrator permission;
-- minimize the manager after applying a profile (on by default);
-- minimize to the Windows tray, next to the clock (off by default). This also applies to the previous option. Click the icon to reopen the window, or right-click it to open or close the manager.
+- after applying a profile, keep the manager open (default), minimize it or close it;
+- after applying a profile, open the game, as long as the game and the launcher are both closed: **No** (default), **Launcher** or **My file**. For the Steam version, Steam itself opens the launcher, which may ask for administrator permission. Use **My file** if you start the game with your own file (`.bat`, `.cmd`, `.vbs` or `.exe`), for example to set the processor cores. `.bat` and `.cmd` files run as administrator, because otherwise Windows does not apply those cores to the launcher. Shortcuts are not accepted;
+- minimize to the Windows tray, next to the clock (off by default). This also applies when minimizing after applying a profile. Click the icon to reopen the window, or right-click it to open or close the manager.
 
 Only one instance runs per Windows session: opening the manager again brings the existing window to the front and restores it if minimized, even when you run another copy from a different folder.
 
@@ -118,6 +118,10 @@ Missing components and removed game folders are accepted. If the game is running
 - **Blocked because the game is running:** close Black Desert and try again.
 - **Custom or unknown profile:** the installed `dxvk.conf` does not match the available profiles. Applying a profile replaces that configuration.
 - **Missing app files:** reinstall with the installer to restore the full package.
+
+## 💬 Feedback and support
+
+Questions, suggestions or problems? Use **Send feedback**, next to the app's tabs, or join the [BDO Mode Manager Discord](https://discord.gg/v543T28Vpy).
 
 ## ⚠️ Usage notice
 

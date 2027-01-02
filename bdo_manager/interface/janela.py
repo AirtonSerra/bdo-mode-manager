@@ -17,7 +17,8 @@ from .moldura import arredondar_janela
 from .paletas import CLARO, ESCURO
 from .recursos import Recursos
 from .visao import Visao
-from ..dominio.textos import definir_idioma, idioma_atual, idioma_para_windows
+from ..aplicacao.launcher import ARQUIVO_AUSENTE, PRONTO
+from ..dominio.textos import definir_idioma, idioma_atual, idioma_para_windows, tr
 
 LARGURA, ALTURA = 520, 728
 # Com mais perfis que isto, a lista usa rolagem em vez de aumentar a janela.
@@ -36,6 +37,8 @@ class Dependencias:
     windows_usa_tema_escuro: Callable
     idioma_do_windows: Callable
     abrir_nova_versao: Callable
+    abrir_discord: Callable
+    convite_discord: str
     icone: str
     pasta_imagens: str
     pasta_app: str
@@ -59,7 +62,8 @@ class JanelaPrincipal:
             minimizar=lambda: self.nativa.minimizar(), fechar=self.fechar,
             atualizar=self.atualizacao.acionar, selecionar_pasta=self.perfis.selecionar_pasta,
             aplicar=self.perfis.aplicar, mudar_tema=self.mudar_tema,
-            mudar_idioma=self.mudar_idioma)
+            mudar_idioma=self.mudar_idioma, mudar_abertura=self.launcher.escolher,
+            enviar_feedback=self.enviar_feedback)
         self._definir_cores()
         self.visao = self._montar_visao("perfis")
         self.tk.bind("<Map>", self._restaurar)
@@ -80,21 +84,31 @@ class JanelaPrincipal:
     def fechar(self):
         self.tk.destroy()
 
+    def enviar_feedback(self):
+        try:
+            self._dep.abrir_discord()
+        except OSError:
+            self.dialogos.erro(tr("Discord não aberto"), tr(
+                "Não foi possível abrir o navegador. Acesse este endereço para enviar seu feedback:"
+                "\n\n{endereco}", endereco=self._dep.convite_discord))
+
     def reabrir(self):
         self._dep.abrir_nova_versao()
         self.fechar()
 
     def perfil_aplicado(self, nome):
-        abrir = self.launcher.previsto()
-        self.dialogos.perfil_aplicado(nome, abrira_launcher=abrir)
-        if abrir:
-            self.launcher.abrir(self._minimizar_se_escolhido)
-        else:
-            self._minimizar_se_escolhido()
+        situacao, mensagem = self.launcher.prever()
+        self.dialogos.perfil_aplicado(nome, mensagem)
+        if situacao == PRONTO:
+            self.launcher.abrir(self._concluir_aplicacao)
+        elif situacao != ARQUIVO_AUSENTE:  # Sem o arquivo, fica aberto para a escolha de outro.
+            self._concluir_aplicacao()
 
-    def _minimizar_se_escolhido(self):
-        if self._preferencias.minimizar_ao_aplicar:
-            self.tk.after_idle(self.nativa.minimizar)
+    def _concluir_aplicacao(self):
+        acao = {"minimizar": self.nativa.minimizar,
+                "fechar": self.fechar}.get(self._preferencias.ao_aplicar)
+        if acao:
+            self.tk.after_idle(acao)
 
     def ajustar_altura(self):
         self.tk.after_idle(self._ajustar_altura)

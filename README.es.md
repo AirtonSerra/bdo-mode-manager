@@ -81,9 +81,9 @@ En la pestaña **Configuración** puedes:
 - elegir el tema **Igual que Windows**, **Claro** u **Oscuro**, que se aplica al momento;
 - elegir el idioma: **Igual que Windows**, **Português**, **English** o **Español**;
 - activar o desactivar la búsqueda de actualizaciones al abrir;
-- abrir el launcher de Black Desert después de aplicar un perfil, siempre que el juego y el launcher estén cerrados (activado de forma predeterminada). En la versión de Steam, lo abre la propia Steam. El launcher puede solicitar permiso de administrador;
-- minimizar el gestor después de aplicar un perfil (activado de forma predeterminada);
-- minimizar a la bandeja de Windows, junto al reloj (desactivado de forma predeterminada). También se aplica a la opción anterior. Haz clic en el icono para volver a abrir la ventana, o usa el botón derecho para abrir o cerrar el gestor.
+- después de aplicar un perfil, mantener el gestor abierto (predeterminado), minimizarlo o cerrarlo;
+- después de aplicar un perfil, abrir el juego, siempre que el juego y el launcher estén cerrados: **No** (predeterminado), **Launcher** o **Mi archivo**. En la versión de Steam, el launcher lo abre la propia Steam y puede solicitar permiso de administrador. Usa **Mi archivo** si inicias el juego con un archivo propio (`.bat`, `.cmd`, `.vbs` o `.exe`), por ejemplo para definir los núcleos del procesador. Los archivos `.bat` y `.cmd` se abren como administrador, porque de lo contrario Windows no aplica esos núcleos al launcher. No se admiten accesos directos;
+- minimizar a la bandeja de Windows, junto al reloj (desactivado de forma predeterminada). También se aplica al minimizar después de aplicar un perfil. Haz clic en el icono para volver a abrir la ventana, o usa el botón derecho para abrir o cerrar el gestor.
 
 Solo se abre una instancia por sesión de Windows: al abrir el gestor de nuevo, la ventana existente pasa al frente y se restaura si estaba minimizada, incluso si ejecutas otra copia desde otra carpeta.
 
@@ -118,6 +118,10 @@ Se aceptan componentes ausentes y carpetas del juego eliminadas. Si el juego est
 - **Operación bloqueada con el juego abierto:** cierra Black Desert e inténtalo de nuevo.
 - **Perfil personalizado o desconocido:** el `dxvk.conf` instalado no coincide con los perfiles disponibles. Aplicar un perfil reemplaza esa configuración.
 - **Faltan archivos de la aplicación:** reinstala con el instalador para recuperar el paquete completo.
+
+## 💬 Comentarios y soporte
+
+¿Dudas, sugerencias o problemas? Usa **Enviar comentarios**, junto a las pestañas de la aplicación, o entra en el [Discord de BDO Mode Manager](https://discord.gg/v543T28Vpy).
 
 ## ⚠️ Aviso de uso
 

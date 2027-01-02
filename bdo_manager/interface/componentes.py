@@ -50,10 +50,12 @@ class Botao(tk.Button):
     desativados, deixando o texto ilegível.
     """
 
-    def __init__(self, pai, cores, estilo="secundario", fundo=None, altura=34, margem=16, **opcoes):
+    def __init__(self, pai, cores, estilo="secundario", fundo=None, altura=34, margem=16,
+                 largura=None, raio=8, **opcoes):
         self._cores, self._estilo = cores, estilo
         self._fundo = fundo or cores["cartao"]
         self._altura, self._margem = altura, margem
+        self._largura, self._raio = largura, raio  # Sem largura, acompanha o texto.
         self._sobre = self._foco = False
         self._chave = None
         self._texto, self._simbolo = opcoes.get("text", ""), opcoes.pop("simbolo", None)
@@ -132,7 +134,8 @@ class Botao(tk.Button):
             lado = _SIMBOLO if desenhado else self._simbolo.width()
             # O texto fica centralizado na imagem: os espaços reservam o lugar do símbolo.
             rotulo = " " * math.ceil((lado + _FOLGA) / medir(" ")) + rotulo
-        forma = (medir(rotulo) + 2 * self._margem, self._altura, 8, fundo, borda, self._fundo,
+        largura = self._largura or medir(rotulo) + 2 * self._margem
+        forma = (largura, self._altura, self._raio, fundo, borda, self._fundo,
                  2 if self._foco and not inativo else 1)
         chave = (forma, str(self._simbolo), texto if desenhado else None)
         if chave != self._chave:

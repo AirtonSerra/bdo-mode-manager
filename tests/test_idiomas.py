@@ -136,13 +136,21 @@ class IdiomasTests(unittest.TestCase):
         preferencias = ServicoPreferencias(Mock(ler=dict))
         for codigo in IDIOMAS:
             definir_idioma(codigo)
-            pagina = PaginaConfiguracoes(raiz, CLARO, recursos, preferencias, Mock(), Mock())
+            pagina = PaginaConfiguracoes(raiz, CLARO, recursos, preferencias, Mock(), Mock(), Mock())
             raiz.update_idletasks()
             with self.subTest(idioma=codigo):
                 self.assertEqual(set(pagina.escolhas["idioma"]), {"sistema", *IDIOMAS})
                 self.assertLessEqual(pagina.winfo_reqwidth(), 466)
                 # Espaço da aba em uma tela com 768 px de altura, onde a janela encolhe.
                 self.assertLessEqual(pagina.winfo_reqheight(), 444)
+                for modo in ("nao", "launcher", "arquivo"):
+                    preferencias.abrir_jogo = modo
+                    preferencias.arquivo_inicializacao = "C:/" + "W" * 80 + ".bat"
+                    pagina.mostrar_escolhas()
+                    raiz.update_idletasks()
+                    self.assertLessEqual(pagina.winfo_reqwidth(), 466, modo)
+                # O caminho completo do arquivo aparece na explicação.
+                self.assertIn("W" * 80, pagina.ajuda_abertura.dica.texto)
             pagina.destroy()
 
     def test_texto_sem_traducao_continua_em_portugues(self):

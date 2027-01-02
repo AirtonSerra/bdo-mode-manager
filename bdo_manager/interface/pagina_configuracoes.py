@@ -3,25 +3,25 @@
 import tkinter as tk
 
 from .componentes import Botao, Cartao, Interruptor, titulo_secao
-from .paletas import FONTE, FONTE_FORTE
+from .dica import Ajuda, Dica
+from .paletas import FONTE_FORTE
 from ..dominio.textos import IDIOMAS, tr
 
 _LARGURA_ESCOLHAS = 370
 _TEMAS = (("sistema", "Igual ao Windows"), ("claro", "Claro"), ("escuro", "Escuro"))
+_AO_APLICAR = (("nada", "Manter aberto"), ("minimizar", "Minimizar"), ("fechar", "Fechar"))
+_ABRIR_JOGO = (("nao", "Não"), ("launcher", "Launcher"), ("arquivo", "Meu arquivo"))
 _OPCOES = (
     ("verificar_atualizacoes", "Procurar atualizações ao abrir",
      "Apenas avisa. Nada é baixado sem a sua confirmação."),
-    ("abrir_launcher", "Abrir o launcher depois de aplicar um perfil",
-     "Só abre se o jogo e o launcher estiverem fechados."),
-    ("minimizar_ao_aplicar", "Minimizar depois de aplicar um perfil",
-     "Sai da frente depois da mensagem de sucesso."),
     ("minimizar_para_bandeja", "Minimizar para a bandeja",
      "O gerenciador fica só ao lado do relógio do Windows."),
 )
 
 
 class PaginaConfiguracoes(tk.Frame):
-    def __init__(self, pai, cores, recursos, preferencias, ao_mudar_tema, ao_mudar_idioma):
+    def __init__(self, pai, cores, recursos, preferencias, ao_mudar_tema, ao_mudar_idioma,
+                 ao_mudar_abertura):
         super().__init__(pai, bg=cores["fundo"])
         self._cores, self._preferencias = cores, preferencias
         self.escolhas = {}
@@ -34,9 +34,11 @@ class PaginaConfiguracoes(tk.Frame):
             ("sistema", tr("Igual ao Windows"), None),
             *((idioma.codigo, idioma.nome, recursos.bandeira(idioma.codigo))
               for idioma in IDIOMAS.values())], ao_mudar_idioma)
-        self.mostrar_escolhas()
+        titulo_secao(self, cores, tr("Depois de aplicar um perfil")).pack(fill="x", pady=(12, 8))
+        self._montar_depois_de_aplicar(ao_mudar_abertura)
         titulo_secao(self, cores, tr("Comportamento")).pack(fill="x", pady=(12, 8))
         self._montar_comportamento()
+        self.mostrar_escolhas()
 
     def _cartao(self):
         cores = self._cores
@@ -50,13 +52,12 @@ class PaginaConfiguracoes(tk.Frame):
     def _montar_escolha(self, cartao, nome, titulo, opcoes, ao_mudar):
         """Botões exclusivos (valor, texto, símbolo); `nome` é a preferência correspondente.
 
-        O que não couber ao lado do título continua na linha de baixo.
+        O que não couber ao lado do título continua na linha de baixo. Devolve a linha.
         """
         cor = self._cores["cartao"]
         linha = tk.Frame(cartao, bg=cor)
-        linha.pack(fill="x", padx=16, pady=9)
-        tk.Label(linha, text=titulo, font=(FONTE_FORTE, 10), bg=cor, fg=self._cores["texto"],
-                 anchor="w", bd=0).pack(side="left")
+        linha.pack(fill="x", padx=16, pady=7)
+        self._titulo(linha, titulo)
         area = tk.Frame(linha, bg=cor)
         area.pack(side="right")
         self.escolhas[nome] = {}
@@ -72,29 +73,56 @@ class PaginaConfiguracoes(tk.Frame):
             botao.pack(in_=fila, side="left", padx=(8, 0))
             botao.lift()
             self.escolhas[nome][valor] = botao
+        return linha
 
     def mostrar_escolhas(self):
         for nome, botoes in self.escolhas.items():
             for valor, botao in botoes.items():
                 escolhido = valor == getattr(self._preferencias, nome)
                 botao.estilo("selo" if escolhido else "secundario")
+        arquivo = self._preferencias.arquivo_inicializacao
+        self._dica_arquivo.texto = arquivo
+        explicacao = tr("Não: você abre o jogo quando quiser.\n"
+                        "Launcher: abre o launcher do Black Desert.\n"
+                        "Meu arquivo: executa o arquivo que você usa para iniciar o jogo. "
+                        "Arquivos .bat e .cmd abrem como administrador. Clique de novo para trocar.\n\n"
+                        "O jogo só é aberto se ele e o launcher estiverem fechados.")
+        if arquivo:
+            explicacao += "\n\n" + tr("Arquivo escolhido: {arquivo}", arquivo=arquivo)
+        self.ajuda_abertura.dica.texto = explicacao
+
+    def _mudar_ao_aplicar(self, valor):
+        self._preferencias.mudar("ao_aplicar", valor)
+        self.mostrar_escolhas()
+
+    def _montar_depois_de_aplicar(self, ao_mudar_abertura):
+        cartao = self._cartao()
+        self._montar_escolha(cartao, "ao_aplicar", tr("Gerenciador"), [
+            (valor, tr(texto), None) for valor, texto in _AO_APLICAR], self._mudar_ao_aplicar)
+        self._divisoria(cartao)
+        linha = self._montar_escolha(cartao, "abrir_jogo", tr("Abrir o jogo"), [
+            (valor, tr(texto), None) for valor, texto in _ABRIR_JOGO], ao_mudar_abertura)
+        self.ajuda_abertura = self._ajuda(linha)
+        self._dica_arquivo = Dica(self.escolhas["abrir_jogo"]["arquivo"], self._cores)
 
     def _montar_comportamento(self):
         cartao = self._cartao()
-        for indice, (nome, titulo, descricao) in enumerate(_OPCOES):
-            if indice:
+        for posicao, (nome, titulo, descricao) in enumerate(_OPCOES):
+            if posicao:
                 self._divisoria(cartao)
             linha = tk.Frame(cartao, bg=self._cores["cartao"])
-            linha.pack(fill="x", padx=16, pady=8)
+            linha.pack(fill="x", padx=16, pady=7)
             Interruptor(linha, self._cores, getattr(self._preferencias, nome),
                         lambda ligado, n=nome: self._preferencias.mudar(n, ligado)).pack(side="right")
-            self._textos(linha, tr(titulo), tr(descricao)).pack(side="left", fill="x", expand=True)
+            self._titulo(linha, tr(titulo))
+            self._ajuda(linha, tr(descricao))
 
-    def _textos(self, pai, titulo, descricao):
-        cores, cor = self._cores, self._cores["cartao"]
-        textos = tk.Frame(pai, bg=cor)
-        tk.Label(textos, text=titulo, font=(FONTE_FORTE, 10), bg=cor, fg=cores["texto"],
-                 anchor="w", bd=0).pack(fill="x")
-        tk.Label(textos, text=descricao, font=(FONTE, 9), bg=cor, fg=cores["texto_secundario"],
-                 anchor="w", justify="left", bd=0, wraplength=340).pack(fill="x", pady=(2, 0))
-        return textos
+    def _titulo(self, linha, texto):
+        tk.Label(linha, text=texto, font=(FONTE_FORTE, 10), bg=self._cores["cartao"],
+                 fg=self._cores["texto"], anchor="w", bd=0).pack(side="left")
+
+    def _ajuda(self, linha, texto=""):
+        ajuda = Ajuda(linha, self._cores)
+        ajuda.dica.texto = texto
+        ajuda.pack(side="left", padx=(8, 0))
+        return ajuda

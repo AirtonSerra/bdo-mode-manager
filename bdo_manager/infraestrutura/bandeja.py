@@ -22,6 +22,11 @@ class _DadosIcone(ctypes.Structure):
         ("hBalloonIcon", wintypes.HICON)]
 
 
+class _Identificador(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("hWnd", wintypes.HWND), ("uID", wintypes.UINT),
+                ("guidItem", ctypes.c_ubyte * 16)]
+
+
 class IconeBandeja:
     """Somente Win32: os métodos rodam dentro do procedimento da janela."""
 
@@ -29,9 +34,16 @@ class IconeBandeja:
         self.visivel = False
         self._dados = None
         self._user32 = user32 = ctypes.WinDLL("user32")
-        self._notificar = ctypes.WinDLL("shell32").Shell_NotifyIconW
+        shell32 = ctypes.WinDLL("shell32")
+        self._notificar, self._localizar = shell32.Shell_NotifyIconW, shell32.Shell_NotifyIconGetRect
         for funcao, argumentos, retorno in (
                 (self._notificar, [wintypes.DWORD, ctypes.POINTER(_DadosIcone)], wintypes.BOOL),
+                (self._localizar, [ctypes.POINTER(_Identificador), ctypes.POINTER(wintypes.RECT)],
+                 ctypes.c_long),
+                (user32.FindWindowW, [wintypes.LPCWSTR, wintypes.LPCWSTR], wintypes.HWND),
+                (user32.FindWindowExW, [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR,
+                                        wintypes.LPCWSTR], wintypes.HWND),
+                (user32.GetWindowRect, [wintypes.HWND, ctypes.POINTER(wintypes.RECT)], wintypes.BOOL),
                 (user32.RegisterWindowMessageW, [wintypes.LPCWSTR], wintypes.UINT),
                 (user32.GetCursorPos, [ctypes.POINTER(wintypes.POINT)], wintypes.BOOL),
                 (user32.CreatePopupMenu, [], wintypes.HMENU),
@@ -54,6 +66,17 @@ class IconeBandeja:
                                   szTip="BDO Mode Manager")
         self.visivel = bool(self._notificar(_ADICIONAR, ctypes.byref(self._dados)))
         return self.visivel
+
+    def posicao(self):
+        """Centro do ícone na tela; se o Windows não souber, o centro da bandeja, ou None."""
+        area = wintypes.RECT()
+        alvo = _Identificador(cbSize=ctypes.sizeof(_Identificador), hWnd=self._dados.hWnd, uID=1)
+        if self._localizar(ctypes.byref(alvo), ctypes.byref(area)) or area.right <= area.left:
+            barra = self._user32.FindWindowW("Shell_TrayWnd", None)
+            bandeja = barra and self._user32.FindWindowExW(barra, None, "TrayNotifyWnd", None)
+            if not bandeja or not self._user32.GetWindowRect(bandeja, ctypes.byref(area)):
+                return None
+        return (area.left + area.right) // 2, (area.top + area.bottom) // 2
 
     def remover(self):
         if self.visivel:
