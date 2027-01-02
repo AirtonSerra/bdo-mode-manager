@@ -1,9 +1,15 @@
-BDO Mode Manager 1.4.1 — instalador Windows x64 para todos os usuários.
+BDO Mode Manager 1.4.2 — instalador Windows x64 para todos os usuários.
 
-**English:** open the game with your own startup file, choose what happens after applying a profile and send feedback on Discord. By default, the app now stays open and no longer opens the launcher. Download `BDO-Mode-Manager-v1.4.1-Setup.exe` under Assets; see the [English README](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.en.md).
-**Español:** abre el juego con tu propio archivo de inicio, elige qué ocurre después de aplicar un perfil y envía comentarios por Discord. De forma predeterminada, la aplicación ahora permanece abierta y ya no abre el launcher. Descarga `BDO-Mode-Manager-v1.4.1-Setup.exe` en Assets; consulta el [README en español](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.es.md).
+**English:** fixes the quick update, which could leave the app unable to open (*Permission denied*). If you have that error, close the app and run `BDO-Mode-Manager-v1.4.2-Setup.exe`, under Assets; your settings are kept. See the [English README](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.en.md).
+**Español:** corrige la actualización rápida, que podía impedir que la aplicación se abriera (*Permission denied*). Si tienes ese error, cierra la aplicación y ejecuta `BDO-Mode-Manager-v1.4.2-Setup.exe`, en Assets; se conserva tu configuración. Consulta el [README en español](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.es.md).
 
-## Novidades em relação à 1.4.0
+## Correção em relação à 1.4.1
+
+- **Atualização rápida:** os arquivos trocados ficavam sem permissão de leitura, e o aplicativo não abria mais, com o erro *Permission denied*. Agora eles mantêm as permissões da pasta do aplicativo, e isso é conferido antes de qualquer troca.
+
+**Para chegar à 1.4.2, todas as versões anteriores usam o instalador completo.** A atualização rápida volta a valer da 1.4.2 em diante. Se o seu aplicativo mostra esse erro, feche-o e execute o instalador abaixo; suas configurações são mantidas.
+
+## Novidades da 1.4.1
 
 - **Mudança de padrão:** depois de aplicar um perfil, o aplicativo agora continua aberto e não abre mais o launcher sozinho. Se você preferia como antes, escolha **Minimizar** e **Launcher** em **Configurações → Depois de aplicar um perfil**. Quem já tinha mudado essas opções na 1.4.0 mantém a sua escolha.
 - **Depois de aplicar um perfil:** escolha se o gerenciador fica aberto, minimiza ou fecha.
@@ -13,11 +19,9 @@ BDO Mode Manager 1.4.1 — instalador Windows x64 para todos os usuários.
 - **Animação ao minimizar para a bandeja:** a janela encolhe até o ícone ao lado do relógio e volta a partir dele.
 - **Correção:** o botão de minimizar não volta mais com a cor de destaque ao reabrir a janela.
 
-Quem está na 1.4.0 pode atualizar pelo próprio aplicativo, sem passar pelo instalador.
-
 A atualização preserva a pasta do jogo configurada e não altera o perfil aplicado.
 
-**Para instalar, baixe somente BDO-Mode-Manager-v1.4.1-Setup.exe em Assets e execute-o.**
+**Para instalar, baixe somente BDO-Mode-Manager-v1.4.2-Setup.exe em Assets e execute-o.**
 Não é necessário baixar ou instalar Python, DLLs, ferramentas de assinatura ou qualquer outro componente separado. Tudo que o gerenciador precisa já está incluído no instalador.
 Os arquivos **Source code (zip)** e **Source code (tar.gz)** gerados pelo GitHub são destinados a desenvolvedores e não são necessários para instalar ou usar o app.
 

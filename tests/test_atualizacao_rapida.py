@@ -2,12 +2,13 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from bdo_manager.infraestrutura import atualizacao_rapida as hot
-from bdo_manager.infraestrutura import releases
+from bdo_manager.infraestrutura import permissoes, releases
 
 BASE = {hot.EXE_NAME: b"exe 1", "VERSION": b"1.0.0", "LICENSE": b"MIT", "AVISO-DE-USO.txt": b"aviso",
         "python312.dll": b"runtime" * 9000, "assets/a.png": b"imagem", "game_modes/Batata/dxvk.conf": b"x = 1"}
@@ -25,6 +26,10 @@ class HotUpdateTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
         self.app, self.cache = self.root / "app", self.root / "cache"
+        self.app.mkdir()
+        # A pasta temporária nasce privada; a instalação real pode ser lida por todos os usuários.
+        subprocess.run(["icacls", str(self.app), "/grant", "*S-1-5-32-545:(OI)(CI)RX"],
+                       capture_output=True, check=True)
         self.write(self.app, BASE)
         new = dict(BASE, **{hot.EXE_NAME: b"exe 2", "VERSION": b"1.1.0", "novo/tema.txt": b"novo"})
         del new["assets/a.png"]
@@ -78,6 +83,30 @@ class HotUpdateTests(unittest.TestCase):
         self.assertFalse((self.app / "assets").exists())
         self.assertEqual(hot.changed_files(hot.fetch_manifest("1.1.0"), self.app), [])
         self.assertFalse(list(self.app.glob(hot.TEMP_PREFIX + "*")))
+
+    def test_new_files_keep_install_folder_permissions(self):
+        """Na 1.4.0, os arquivos trocados só podiam ser lidos por administradores."""
+        staged = self.stage()
+        expected = permissoes.ler(self.app / "LICENSE")
+        self.assertIn(";BU)", expected)
+        hot.swap_files(self.app, hot.fetch_manifest("1.1.0"), staged.folder)
+        for name in (hot.EXE_NAME, "VERSION", "novo/tema.txt"):
+            with self.subTest(name=name):
+                self.assertEqual(permissoes.ler(self.app / name), expected)
+
+    def test_private_files_are_rejected_before_any_change(self):
+        staged, before = self.stage(), self.tree()
+
+        def private(folder, prefix):
+            return Path(tempfile.mkdtemp(prefix=prefix, dir=folder))
+        with patch.object(permissoes, "criar_pasta", private), self.assertRaises(releases.UpdateError):
+            hot.swap_files(self.app, hot.fetch_manifest("1.1.0"), staged.folder)
+        self.assertEqual(self.tree(), before)
+        self.assertFalse(list(self.app.glob(hot.TEMP_PREFIX + "*")))
+
+    def test_old_versions_do_not_find_the_quick_update(self):
+        for name in releases.hot_update_names("1.5.0"):
+            self.assertNotIn("-files.", name)
 
     def test_any_rename_failure_restores_previous_version(self):
         staged, before = self.stage(), self.tree()
@@ -169,7 +198,7 @@ class HotUpdateTests(unittest.TestCase):
     def test_release_reports_quick_update_only_with_both_files(self):
         base = f"https://github.com/{releases.REPO}/releases/download/v1.1.0/"
         setup = "BDO-Mode-Manager-v1.1.0-Setup.exe"
-        names = [setup, setup + ".sha256", *hot.asset_names("1.1.0")]
+        names = [setup, setup + ".sha256", *releases.hot_update_names("1.1.0")]
         assets = [{"name": name, "browser_download_url": base + name, "size": 4} for name in names]
         doc = {"tag_name": "v1.1.0", "assets": assets}
         self.assertTrue(releases.parse_release(doc, "1.0.0").hot_update)

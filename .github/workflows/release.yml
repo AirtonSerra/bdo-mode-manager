@@ -63,7 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $assets = Get-ChildItem dist/BDO-Mode-Manager-*-Setup.exe, dist/BDO-Mode-Manager-*-Setup.exe.sha256, dist/BDO-Mode-Manager-*-files.json, dist/BDO-Mode-Manager-*-files.bin
+          $assets = Get-ChildItem dist/BDO-Mode-Manager-*-Setup.exe, dist/BDO-Mode-Manager-*-Setup.exe.sha256, dist/BDO-Mode-Manager-*-quick.json, dist/BDO-Mode-Manager-*-quick.bin
           gh release view "$env:RELEASE_VERSION" *> $null
           if ($LASTEXITCODE -eq 0) {
             throw "A release já existe; ela não será substituída automaticamente."

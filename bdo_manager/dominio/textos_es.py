@@ -253,6 +253,8 @@ ES = {
     "O download falhou na verificação. Tente novamente.":
         "La descarga no superó la verificación. Inténtalo de nuevo.",
     "O servidor não ofereceu a atualização rápida.": "El servidor no ofreció la actualización rápida.",
+    "Os arquivos da atualização ficariam sem as permissões da pasta do aplicativo.":
+        "Los archivos de la actualización quedarían sin los permisos de la carpeta de la aplicación.",
     "Um arquivo da atualização foi alterado após o download.":
         "Un archivo de la actualización se modificó después de la descarga.",
     "A pasta do aplicativo contém um atalho não esperado.":

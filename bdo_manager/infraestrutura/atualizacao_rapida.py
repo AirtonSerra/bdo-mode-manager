@@ -21,7 +21,7 @@ import time
 import winreg
 import zlib
 
-from . import releases
+from . import permissoes, releases
 from ..dominio.erros import ErroAtualizacao as UpdateError, PrecisaInstalador as NeedsInstaller
 
 
@@ -62,10 +62,6 @@ class Staged:
     folder: Path
 
 
-def asset_names(version):
-    return (f"BDO-Mode-Manager-v{version}-files.json", f"BDO-Mode-Manager-v{version}-files.bin")
-
-
 def asset_url(version, name):
     return f"https://github.com/{releases.REPO}/releases/download/v{version}/{name}"
 
@@ -94,7 +90,7 @@ def build_package(source, version, output):
     bad = [name for name in names if not safe_path(name)]
     if bad:
         raise ValueError(f"Nomes não aceitos na atualização rápida: {bad}")
-    manifest_name, package_name = asset_names(version)
+    manifest_name, package_name = releases.hot_update_names(version)
     files, offset = [], 0
     with (output / package_name).open("wb") as package:
         for name in names:
@@ -145,7 +141,7 @@ def parse_manifest(payload, version):
 
 def fetch_manifest(version):
     releases.version_tuple(version)
-    return parse_manifest(releases.read_small(asset_url(version, asset_names(version)[0]),
+    return parse_manifest(releases.read_small(asset_url(version, releases.hot_update_names(version)[0]),
                                                 MAX_MANIFEST), version)
 
 
@@ -226,7 +222,7 @@ def download_changes(version, install_dir, cache_dir, progress=lambda percent: N
     groups = group_ranges(changed_files(manifest, install_dir))
     spans = [(group[0].offset, group[-1].offset + group[-1].packed) for group in groups]
     total, done, last = sum(end - start for start, end in spans), 0, -1
-    url = asset_url(version, asset_names(version)[1])
+    url = asset_url(version, releases.hot_update_names(version)[1])
     deadline = time.monotonic() + 600
 
     def on_read(size):
@@ -281,7 +277,7 @@ def swap_files(install_dir, manifest, staged, rename=os.replace):
     obsolete = obsolete_files(manifest, install_dir)
     # O executável e VERSION por último: até lá o app antigo continua íntegro.
     changed.sort(key=lambda entry: (entry.path == EXE_NAME, entry.path == "VERSION"))
-    work = Path(tempfile.mkdtemp(prefix=TEMP_PREFIX, dir=install_dir))
+    work = permissoes.criar_pasta(install_dir, TEMP_PREFIX)
     moved, placed = [], []
     try:
         for entry in changed:
@@ -290,6 +286,9 @@ def swap_files(install_dir, manifest, staged, rename=os.replace):
             shutil.copyfile(staged / entry.path, fresh)
             if not file_matches(fresh, entry):
                 raise UpdateError("Um arquivo da atualização foi alterado após o download.")
+        # Sem as permissões da pasta, o app aberto por um usuário comum não leria os arquivos novos.
+        if not permissoes.iguais_as_da_pasta([work / "novo" / entry.path for entry in changed], install_dir):
+            raise UpdateError("Os arquivos da atualização ficariam sem as permissões da pasta do aplicativo.")
         for name in [entry.path for entry in changed] + obsolete:
             target = install_dir / name
             if target.parent.resolve() != install_dir.joinpath(*name.split("/")[:-1]):

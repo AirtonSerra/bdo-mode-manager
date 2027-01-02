@@ -122,7 +122,9 @@ Fora do pacote: `game_modes/<Perfil>/dxvk.conf` (perfis), `bin64/` (DLLs destina
 - **Atualização rápida:** o processo elevado (`--apply-update`) não confia em quem o chamou: baixa o manifesto
   oficial de novo e confere cada arquivo já dentro da pasta de instalação. Roda antes do mutex e só no EXE.
   Mudança em `LICENSE` ou em um `AVISO-DE-USO*.txt` já instalado exige o instalador, pelo aceite. Se uma versão precisar do instalador
-  por outro motivo, aumente `FORMAT`. `arquivos-instalados.txt` também é lido pelo desinstalador.
+  por outro motivo, aumente `FORMAT`.
+  Na pasta de instalação, crie pastas com `permissoes.criar_pasta`, nunca `tempfile.mkdtemp`: ele as deixa privadas e os arquivos
+  movidos de lá ficam ilegíveis para o usuário comum. Por esse defeito na 1.4.0 e na 1.4.1, nunca publique assets `-files.json`/`-files.bin`. `arquivos-instalados.txt` também é lido pelo desinstalador.
 - **Não altere** o `AppId` do instalador, o nome do mutex (repetido em `AppMutex`), `BDOModeManager.App` nem
   `%LOCALAPPDATA%\BDOModeManager\config.json` sem planejar a migração.
 - **Códigos de `--uninstall-cleanup`:** 0 concluído, 1 falha, 2 jogo aberto, 3 app aberto. O `.iss` depende deles.
