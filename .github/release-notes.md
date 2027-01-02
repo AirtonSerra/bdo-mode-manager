@@ -1,23 +1,23 @@
-BDO Mode Manager 1.4.0 — instalador Windows x64 para todos os usuários.
+BDO Mode Manager 1.4.1 — instalador Windows x64 para todos os usuários.
 
-**English:** now available in English and Spanish. Download `BDO-Mode-Manager-v1.4.0-Setup.exe` under Assets; see the [English README](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.en.md).
-**Español:** ahora disponible en inglés y español. Descarga `BDO-Mode-Manager-v1.4.0-Setup.exe` en Assets; consulta el [README en español](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.es.md).
+**English:** open the game with your own startup file, choose what happens after applying a profile and send feedback on Discord. By default, the app now stays open and no longer opens the launcher. Download `BDO-Mode-Manager-v1.4.1-Setup.exe` under Assets; see the [English README](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.en.md).
+**Español:** abre el juego con tu propio archivo de inicio, elige qué ocurre después de aplicar un perfil y envía comentarios por Discord. De forma predeterminada, la aplicación ahora permanece abierta y ya no abre el launcher. Descarga `BDO-Mode-Manager-v1.4.1-Setup.exe` en Assets; consulta el [README en español](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.es.md).
 
-## Novidades em relação à 1.3.0
+## Novidades em relação à 1.4.0
 
-- **Três idiomas:** aplicativo, instalador e instruções em português, inglês e espanhol. O idioma segue o do Windows e pode ser trocado nas configurações.
-- **Aba Configurações:** tema claro, escuro ou igual ao Windows, idioma, procura de atualizações ao abrir e as opções abaixo.
-- **Abrir o launcher:** depois de aplicar um perfil, o aplicativo abre o launcher do Black Desert, se o jogo e o launcher estiverem fechados. Funciona também com a versão da Steam. Vem ligado; pode ser desligado nas configurações.
-- **Minimizar depois de aplicar um perfil:** vem ligado; pode ser desligado nas configurações.
-- **Minimizar para a bandeja:** opção para deixar o aplicativo só ao lado do relógio do Windows. Vem desligada.
-- **Atualização rápida:** a partir desta versão, as próximas atualizações podem baixar só os arquivos que mudaram, sem passar pelo instalador. Para chegar à 1.4.0, ainda é usado o instalador completo.
-- **Visual renovado:** novos ícones de perfil, abas, tema claro mais legível e janelas que abrem sem piscar.
-- **Original como os demais perfis:** aplicado com um clique e destacado quando está ativo.
-- **Instalador:** o aceite é liberado ao rolar os termos até o fim, sem a espera de 15 segundos.
+- **Mudança de padrão:** depois de aplicar um perfil, o aplicativo agora continua aberto e não abre mais o launcher sozinho. Se você preferia como antes, escolha **Minimizar** e **Launcher** em **Configurações → Depois de aplicar um perfil**. Quem já tinha mudado essas opções na 1.4.0 mantém a sua escolha.
+- **Depois de aplicar um perfil:** escolha se o gerenciador fica aberto, minimiza ou fecha.
+- **Abrir o jogo pelo seu arquivo:** além do launcher, o aplicativo pode executar o arquivo que você já usa para iniciar o jogo, como um `.bat` que define os núcleos do processador. Arquivos `.bat` e `.cmd` são abertos como administrador, com a autorização do Windows.
+- **Mensagem mais clara:** ao aplicar um perfil, o aplicativo informa se o jogo será aberto, se o launcher já está aberto ou se o seu arquivo não foi encontrado.
+- **Enviar feedback:** novo botão que abre o [Discord do BDO Mode Manager](https://discord.gg/v543T28Vpy).
+- **Animação ao minimizar para a bandeja:** a janela encolhe até o ícone ao lado do relógio e volta a partir dele.
+- **Correção:** o botão de minimizar não volta mais com a cor de destaque ao reabrir a janela.
+
+Quem está na 1.4.0 pode atualizar pelo próprio aplicativo, sem passar pelo instalador.
 
 A atualização preserva a pasta do jogo configurada e não altera o perfil aplicado.
 
-**Para instalar, baixe somente BDO-Mode-Manager-v1.4.0-Setup.exe em Assets e execute-o.**
+**Para instalar, baixe somente BDO-Mode-Manager-v1.4.1-Setup.exe em Assets e execute-o.**
 Não é necessário baixar ou instalar Python, DLLs, ferramentas de assinatura ou qualquer outro componente separado. Tudo que o gerenciador precisa já está incluído no instalador.
 Os arquivos **Source code (zip)** e **Source code (tar.gz)** gerados pelo GitHub são destinados a desenvolvedores e não são necessários para instalar ou usar o app.
 
