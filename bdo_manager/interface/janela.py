@@ -170,6 +170,8 @@ class JanelaPrincipal:
         """Monta por baixo da visão atual, que só sai quando a nova estiver pronta."""
         self._definir_cores()
         anterior = self.visao
+        opcoes = anterior.configuracoes.escolhas[escolha].values()
+        com_teclado = self.tk.focus_lastfor() in opcoes
         self.visao = self._montar_visao(anterior.aba_atual)
         self.perfis.apresentar()
         self.atualizacao.apresentar()
@@ -178,8 +180,9 @@ class JanelaPrincipal:
         self.tk.update_idletasks()
         anterior.destroy()
         arredondar_janela(self.tk, self.cores["borda"])
-        botoes = self.visao.configuracoes.escolhas[escolha]
-        botoes[getattr(self._preferencias, escolha)].focus_set()
+        if com_teclado:  # O clique do mouse não dá foco, e o contorno de foco só serve ao teclado.
+            botoes = self.visao.configuracoes.escolhas[escolha]
+            botoes[getattr(self._preferencias, escolha)].focus_set()
 
     # ----------------------------------------------------------- ciclo de vida
 

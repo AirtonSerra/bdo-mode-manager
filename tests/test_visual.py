@@ -115,6 +115,40 @@ class BotaoTests(unittest.TestCase):
         self.assertEqual(chamadas, [1])
 
 
+class TrocaDeVisaoTests(unittest.TestCase):
+    """Ao refazer o painel, a opção escolhida só recebe o contorno de foco de quem usa o teclado."""
+
+    def trocar(self, com_teclado):
+        raiz = tk.Tk()
+        self.addCleanup(raiz.destroy)
+
+        def visao():
+            quadro = tk.Frame(raiz)
+            quadro.pack()
+            botao = componentes.Botao(quadro, paletas.CLARO, text="Claro")
+            botao.pack()
+            quadro.configuracoes, quadro.aba_atual = Mock(escolhas={"tema": {"claro": botao}}), "config"
+            return quadro, botao
+        antiga, botao_antigo = visao()
+        nova, botao_novo = visao()
+        raiz.update()
+        if com_teclado:
+            botao_antigo.focus_force()
+            raiz.update()
+        app = Mock(tk=raiz, visao=antiga, cores=paletas.CLARO, _preferencias=Mock(tema="claro"))
+        app._montar_visao.return_value = nova
+        with patch("bdo_manager.interface.janela.arredondar_janela"):
+            JanelaPrincipal._trocar_visao(app, "tema")
+        self.assertFalse(antiga.winfo_exists())
+        return raiz.focus_lastfor() is botao_novo
+
+    def test_clique_do_mouse_nao_deixa_contorno_de_foco(self):
+        self.assertFalse(self.trocar(com_teclado=False))
+
+    def test_teclado_continua_na_opcao_escolhida(self):
+        self.assertTrue(self.trocar(com_teclado=True))
+
+
 class BarraTituloTests(unittest.TestCase):
     def test_botao_perde_o_realce_antes_de_minimizar(self):
         janela = tk.Tk()
