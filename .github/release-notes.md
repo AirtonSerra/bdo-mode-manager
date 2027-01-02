@@ -1,13 +1,13 @@
-BDO Mode Manager 1.4.2 — instalador Windows x64 para todos os usuários.
+BDO Mode Manager 1.4.3 — instalador Windows x64 para todos os usuários.
 
-**English:** fixes the quick update, which could leave the app unable to open (*Permission denied*). If you have that error, close the app and run `BDO-Mode-Manager-v1.4.2-Setup.exe`, under Assets; your settings are kept. See the [English README](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.en.md).
-**Español:** corrige la actualización rápida, que podía impedir que la aplicación se abriera (*Permission denied*). Si tienes ese error, cierra la aplicación y ejecuta `BDO-Mode-Manager-v1.4.2-Setup.exe`, en Assets; se conserva tu configuración. Consulta el [README en español](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.es.md).
+**English:** fixes the border of the selected option after changing the theme or language. From 1.4.2, update in the app; from older versions, or if the app shows *Permission denied*, close it and run `BDO-Mode-Manager-v1.4.3-Setup.exe`, under Assets. Your settings are kept. See the [English README](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.en.md).
+**Español:** corrige el borde de la opción elegida al cambiar el tema o el idioma. Desde la 1.4.2, actualiza en la propia aplicación; desde versiones anteriores, o si la aplicación muestra *Permission denied*, ciérrala y ejecuta `BDO-Mode-Manager-v1.4.3-Setup.exe`, en Assets. Se conserva tu configuración. Consulta el [README en español](https://github.com/AirtonSerra/bdo-mode-manager/blob/main/README.es.md).
 
-## Correção em relação à 1.4.1
+## Correção em relação à 1.4.2
 
-- **Atualização rápida:** os arquivos trocados ficavam sem permissão de leitura, e o aplicativo não abria mais, com o erro *Permission denied*. Agora eles mantêm as permissões da pasta do aplicativo, e isso é conferido antes de qualquer troca.
+- **Configurações:** ao trocar o tema ou o idioma com o mouse, a opção escolhida ficava com a borda branca ou preta. Agora ela mantém a borda padrão.
 
-**Para chegar à 1.4.2, todas as versões anteriores usam o instalador completo.** A atualização rápida volta a valer da 1.4.2 em diante. Se o seu aplicativo mostra esse erro, feche-o e execute o instalador abaixo; suas configurações são mantidas.
+**Como atualizar:** quem está na 1.4.2 atualiza pelo próprio aplicativo, sem passar pelo instalador. As versões anteriores usam o instalador completo. Se o seu aplicativo mostra o erro *Permission denied*, causado pela atualização rápida da 1.4.0 e corrigido na 1.4.2, feche-o e execute o instalador abaixo; suas configurações são mantidas.
 
 ## Novidades da 1.4.1
 
@@ -21,7 +21,7 @@ BDO Mode Manager 1.4.2 — instalador Windows x64 para todos os usuários.
 
 A atualização preserva a pasta do jogo configurada e não altera o perfil aplicado.
 
-**Para instalar, baixe somente BDO-Mode-Manager-v1.4.2-Setup.exe em Assets e execute-o.**
+**Para instalar, baixe somente BDO-Mode-Manager-v1.4.3-Setup.exe em Assets e execute-o.**
 Não é necessário baixar ou instalar Python, DLLs, ferramentas de assinatura ou qualquer outro componente separado. Tudo que o gerenciador precisa já está incluído no instalador.
 Os arquivos **Source code (zip)** e **Source code (tar.gz)** gerados pelo GitHub são destinados a desenvolvedores e não são necessários para instalar ou usar o app.
 
