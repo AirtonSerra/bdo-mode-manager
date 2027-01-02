@@ -84,6 +84,15 @@ class Download:
     size: int
 
 
+def hot_update_names(version):
+    """Manifesto e pacote da atualização rápida.
+
+    A 1.4.0 e a 1.4.1 procuram `-files.json` e `-files.bin` e deixam o app sem permissão de leitura
+    ao trocar os arquivos. Não publique esses nomes de novo: sem eles, elas usam o instalador.
+    """
+    return tuple(f"BDO-Mode-Manager-v{version}-quick.{kind}" for kind in ("json", "bin"))
+
+
 def parse_release(doc, current):
     if not isinstance(doc, dict):
         raise UpdateError("A resposta do GitHub não é válida.")
@@ -110,9 +119,8 @@ def parse_release(doc, current):
     if type(size) is not int or not 0 < size <= MAX_INSTALLER:
         raise UpdateError("O tamanho do instalador não é válido.")
     # Assets opcionais: sem eles, a atualização usa o instalador.
-    hot_names = [f"BDO-Mode-Manager-{tag}-files.{kind}" for kind in ("json", "bin")]
     published = [item.get("browser_download_url") for item in assets if isinstance(item, dict)]
-    hot_update = all(published.count(base + name) == 1 for name in hot_names)
+    hot_update = all(published.count(base + name) == 1 for name in hot_update_names(tag[1:]))
     return Release(tag[1:], filename, base + filename, base + filename + ".sha256", size, hot_update)
 
 

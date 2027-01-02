@@ -38,7 +38,7 @@ Se o compilador do Inno Setup não for encontrado, acrescente `--iscc "C:\caminh
 | `dist/BDO Mode Manager/` | EXE, runtime Python/Tkinter, recursos, perfis e DLLs DXVK. |
 | `dist/BDO-Mode-Manager-v<VERSÃO>-Setup.exe` | Instalador para todos os usuários, com atalhos, documentação e aviso de uso. |
 | `dist/BDO-Mode-Manager-v<VERSÃO>-Setup.exe.sha256` | Checksum SHA-256 do instalador. |
-| `dist/BDO-Mode-Manager-v<VERSÃO>-files.json` e `-files.bin` | Manifesto e pacote da atualização rápida. |
+| `dist/BDO-Mode-Manager-v<VERSÃO>-quick.json` e `-quick.bin` | Manifesto e pacote da atualização rápida. |
 
 `BDO_Mode_Manager.spec` gera um pacote com executável e arquivos auxiliares, sem console. As DLLs DXVK são copiadas para o subdiretório `bin64` depois do empacotamento: são destinadas ao jogo, não à raiz do executável. O build verifica os recursos obrigatórios e recusa um pacote com `config.json` pessoal.
 
@@ -76,11 +76,11 @@ tamanho e SHA-256 antes da execução. A versão empacotada é gerada pelo `.spe
 de `BDO_BUILD_VERSION` (ou `VERSION`), para coincidir com a versão do instalador.
 Não é necessário configurar token GitHub no computador do usuário.
 
-`bdo_manager/infraestrutura/atualizacao_rapida.py` faz a atualização rápida. O pacote `-files.bin` contém cada arquivo comprimido
+`bdo_manager/infraestrutura/atualizacao_rapida.py` faz a atualização rápida. O pacote `-quick.bin` contém cada arquivo comprimido
 em sequência; o app compara o manifesto com a instalação e baixa só os trechos necessários,
 com requisições HTTP Range. O próprio EXE é aberto como administrador com `--apply-update`,
 baixa novamente o manifesto oficial, confere os arquivos e os troca por renomeação, com
-rollback. O app original, sem privilégios, abre a versão nova. Sem os arquivos na release, com
+rollback. Antes da troca, confere se os arquivos novos têm as mesmas permissões da pasta do app. O app original, sem privilégios, abre a versão nova. Sem os arquivos na release, com
 termos alterados ou em caso de falha na troca, o instalador completo é oferecido.
 
 O fluxo da interface usa threads para rede e disco e uma fila para atualizar widgets

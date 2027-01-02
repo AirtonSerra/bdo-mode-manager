@@ -234,6 +234,8 @@ EN = {
     "O download falhou na verificação. Tente novamente.":
         "The download failed verification. Please try again.",
     "O servidor não ofereceu a atualização rápida.": "The server did not offer the quick update.",
+    "Os arquivos da atualização ficariam sem as permissões da pasta do aplicativo.":
+        "The update files would not get the permissions of the app folder.",
     "Um arquivo da atualização foi alterado após o download.":
         "An update file was changed after the download.",
     "A pasta do aplicativo contém um atalho não esperado.": "The app folder contains an unexpected link.",
