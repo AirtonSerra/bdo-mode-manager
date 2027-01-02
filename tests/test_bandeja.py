@@ -1,11 +1,12 @@
 import ctypes
 from pathlib import Path
 import sys
+import time
 import tkinter as tk
 import unittest
 from unittest.mock import Mock, patch
 
-from bdo_manager.infraestrutura import bandeja, janela_nativa
+from bdo_manager.infraestrutura import animacao_bandeja, bandeja, janela_nativa
 from bdo_manager.infraestrutura.bandeja import ABRIR, FECHAR, MENSAGEM_BANDEJA, IconeBandeja
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -24,6 +25,9 @@ class BandejaTests(unittest.TestCase):
         atalho = patch.object(janela_nativa, "configurar_atalho")
         atalho.start()
         self.addCleanup(atalho.stop)
+        duracao = patch.object(animacao_bandeja, "DURACAO", 0.001)
+        duracao.start()
+        self.addCleanup(duracao.stop)
         self.ligada = True
         self.nativa = janela_nativa.JanelaNativa(
             self.tk.winfo_id(), str(RAIZ / "assets/bdo-mode-manager-spirit-outline.ico"), [],
@@ -47,6 +51,56 @@ class BandejaTests(unittest.TestCase):
         self.assertTrue(self.visivel())
         self.assertFalse(self.icone.visivel)
         self.assertEqual([c.args[0] for c in self.icone._notificar.call_args_list], [0, 2])
+
+    def acompanhar_quadros(self):
+        """Registra (progresso, ponto, janela visível) de cada quadro, mantendo o desenho real."""
+        quadros, animacao = [], self.nativa._animacao
+        permitida = patch.object(animacao, "_permitida", return_value=True)
+        permitida.start()
+        self.addCleanup(permitida.stop)
+        original = animacao._quadro
+
+        def quadro(progresso, ponto):
+            original(progresso, ponto)
+            quadros.append((progresso, ponto, self.visivel()))
+        animacao._quadro = quadro
+        return quadros
+
+    def test_anima_ate_o_icone_e_de_volta(self):
+        quadros = self.acompanhar_quadros()
+        self.icone.posicao = Mock(return_value=(300, 400))
+        self.nativa.minimizar()
+        self.assertEqual(quadros[0], (1, (300, 400), True))  # A imagem cobre antes de esconder.
+        self.assertEqual(quadros[-1], (0, (300, 400), False))
+        self.assertIsNone(self.nativa._animacao._camada)
+        quadros.clear()
+        self.nativa.trazer_para_frente()
+        self.assertEqual(quadros[-1], (1, (300, 400), False))
+        self.assertIsNotNone(self.nativa._animacao._camada)  # Cobre a primeira pintura.
+        limite = time.monotonic() + 3
+        while self.nativa._animacao._camada and time.monotonic() < limite:
+            self.tk.update()
+            time.sleep(0.01)
+        self.assertIsNone(self.nativa._animacao._camada)
+
+    def test_sem_animacao_ou_posicao_esconde_direto(self):
+        quadros = self.acompanhar_quadros()
+        for permitida, posicao in ((False, (300, 400)), (True, None)):
+            with self.subTest(permitida=permitida):
+                self.nativa._animacao._permitida.return_value = permitida
+                self.icone.posicao = Mock(return_value=posicao)
+                self.nativa.minimizar()
+                self.assertFalse(self.visivel())
+                self.nativa.trazer_para_frente()
+                self.assertTrue(self.visivel())
+        self.assertEqual(quadros, [])
+
+    def test_posicao_usa_a_bandeja_se_o_icone_nao_for_localizado(self):
+        self.nativa.minimizar()
+        self.icone._localizar = Mock(return_value=1)
+        with patch.object(self.icone, "_user32") as user32:
+            user32.FindWindowW.return_value = None
+            self.assertIsNone(self.icone.posicao())
 
     def test_minimizar_pela_barra_de_tarefas_tambem_vai_para_a_bandeja(self):
         self.enviar(0x0112, 0xF020)

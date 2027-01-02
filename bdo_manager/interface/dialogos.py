@@ -37,9 +37,7 @@ class Dialogos:
     def confirmar(self, titulo, mensagem):
         return self._exibir(titulo, mensagem, "confirmacao")
 
-    def perfil_aplicado(self, nome, abrira_launcher=False):
-        mensagem = (tr("O launcher do Black Desert será aberto em seguida.") if abrira_launcher
-                    else tr("Você já pode abrir o Black Desert."))
+    def perfil_aplicado(self, nome, mensagem):
         return self._exibir(tr("Perfil aplicado com sucesso"), mensagem, "sucesso", perfil=nome)
 
 

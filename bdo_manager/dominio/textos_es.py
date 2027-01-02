@@ -42,8 +42,6 @@ ES = {
     # Aplicação de perfis
     "Perfil aplicado com sucesso": "Perfil aplicado correctamente",
     "Você já pode abrir o Black Desert.": "Ya puedes abrir Black Desert.",
-    "O launcher do Black Desert será aberto em seguida.":
-        "A continuación se abrirá el launcher de Black Desert.",
     "BDO Mode Manager - Erro de permissão": "BDO Mode Manager - Error de permisos",
     "O Windows não permitiu alterar os arquivos.\n\nPossíveis causas:\n\n• O Black "
     "Desert está aberto.\n• A pasta bin64 não permite gravação.\n• Execute o programa "
@@ -80,8 +78,46 @@ ES = {
     "A pasta bin64 do programa não possui nenhuma DLL.\n\nPasta verificada:\n{caminho}":
         "La carpeta bin64 del programa no contiene ninguna DLL.\n\nCarpeta "
         "comprobada:\n{caminho}",
-    # Launcher
-    "Launcher não aberto": "Launcher no abierto",
+    # Feedback
+    "Enviar feedback": "Enviar comentarios",
+    "Abre o Discord do BDO Mode Manager.": "Abre el servidor de Discord de BDO Mode Manager.",
+    "Discord não aberto": "Discord no se abrió",
+    "Não foi possível abrir o navegador. Acesse este endereço para enviar seu feedback:\n\n{endereco}":
+        "No se pudo abrir el navegador. Visita esta dirección para enviar tus comentarios:\n\n{endereco}",
+
+    # Abertura do jogo
+    "O jogo não será aberto, porque este arquivo não foi encontrado:\n\n{arquivo}\n\n"
+    "Escolha outro em Configurações.":
+        "El juego no se abrirá, porque no se encontró este archivo:\n\n{arquivo}\n\n"
+        "Elige otro en Configuración.",
+    "O Black Desert será aberto depois que você clicar em OK.":
+        "Black Desert se abrirá cuando hagas clic en OK.",
+    "O launcher do Black Desert já está aberto.":
+        "El launcher de Black Desert ya está abierto.",
+    "Escolha o arquivo que inicia o Black Desert":
+        "Elige el archivo que inicia Black Desert",
+    "Arquivos de inicialização":
+        "Archivos de inicio",
+    "Arquivo não aceito":
+        "Archivo no admitido",
+    "Escolha o arquivo .bat, .cmd, .vbs ou .exe que você usa para iniciar o "
+    "jogo.\n\nAtalhos não funcionam aqui. Se você usa um atalho com parâmetros, "
+    "copie o comando dele para um arquivo .bat.":
+        "Elige el archivo .bat, .cmd, .vbs o .exe que usas para iniciar el juego.\n\nLos "
+        "accesos directos no funcionan aquí. Si usas uno con parámetros, copia su "
+        "comando en un archivo .bat.",
+    "Black Desert não aberto":
+        "Black Desert no se abrió",
+    "O perfil foi aplicado, mas não foi possível executar:\n\n{arquivo}\n\nConfira se "
+    "o arquivo ainda existe ou escolha outro em Configurações.":
+        "El perfil se aplicó, pero no se pudo ejecutar:\n\n{arquivo}\n\nComprueba que el "
+        "archivo aún existe o elige otro en Configuración.",
+    "Abrir o jogo":
+        "Abrir el juego",
+    "Launcher":
+        "Launcher",
+    "Meu arquivo":
+        "Mi archivo",
     "O perfil foi aplicado, mas não foi possível abrir o launcher do Black "
     "Desert.\n\nAbra o jogo como você costuma fazer.":
         "El perfil se aplicó, pero no se pudo abrir el launcher de Black Desert.\n\nAbre "
@@ -97,10 +133,21 @@ ES = {
     "Procurar atualizações ao abrir": "Buscar actualizaciones al abrir",
     "Apenas avisa. Nada é baixado sem a sua confirmação.":
         "Solo avisa. No se descarga nada sin tu confirmación.",
-    "Abrir o launcher depois de aplicar um perfil": "Abrir el launcher después de aplicar un perfil",
-    "Só abre se o jogo e o launcher estiverem fechados.": "Solo si el juego y el launcher están cerrados.",
-    "Minimizar depois de aplicar um perfil": "Minimizar después de aplicar un perfil",
-    "Sai da frente depois da mensagem de sucesso.": "Se aparta tras el mensaje de éxito.",
+    "Depois de aplicar um perfil": "Después de aplicar un perfil",
+    "Gerenciador": "Gestor",
+    "Não: você abre o jogo quando quiser.\n"
+    "Launcher: abre o launcher do Black Desert.\n"
+    "Meu arquivo: executa o arquivo que você usa para iniciar o jogo. "
+    "Arquivos .bat e .cmd abrem como administrador. Clique de novo para trocar.\n\n"
+    "O jogo só é aberto se ele e o launcher estiverem fechados.":
+        "No: abres el juego cuando quieras.\n"
+        "Launcher: abre el launcher de Black Desert.\n"
+        "Mi archivo: ejecuta el archivo que usas para iniciar el juego. "
+        "Los archivos .bat y .cmd se abren como administrador. Haz clic de nuevo para cambiarlo.\n\n"
+        "El juego solo se abre si él y el launcher están cerrados.",
+    "Arquivo escolhido: {arquivo}": "Archivo elegido: {arquivo}",
+    "Manter aberto": "Mantener abierto",
+    "Minimizar": "Minimizar",
     "Minimizar para a bandeja": "Minimizar a la bandeja",
     "O gerenciador fica só ao lado do relógio do Windows.":
         "El gestor queda solo junto al reloj de Windows.",

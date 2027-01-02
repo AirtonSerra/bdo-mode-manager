@@ -26,12 +26,23 @@ class BarraTitulo(tk.Frame):
 
     def _controle(self, simbolo, comando, fundo_ativo, texto_ativo):
         fundo, texto = self._cores["topo"], self._cores["texto"]
+
+        def normal(evento=None):
+            botao.config(bg=fundo, fg=texto)
+
+        def acionar():
+            # A janela minimizada não recebe a saída do mouse: sem isto, ela voltaria com o
+            # botão ainda realçado. Pinta antes, porque o Windows guarda a última imagem.
+            normal()
+            botao.update_idletasks()
+            comando()
+
         botao = tk.Button(self, text=simbolo, font=(FONTE_SIMBOLOS, 8), width=5, bg=fundo, fg=texto,
                           activebackground=fundo_ativo, activeforeground=texto_ativo,
-                          relief="flat", bd=0, cursor="hand2", command=comando)
+                          relief="flat", bd=0, cursor="hand2", command=acionar)
         botao.pack(side="right", fill="y")
         botao.bind("<Enter>", lambda evento: botao.config(bg=fundo_ativo, fg=texto_ativo))
-        botao.bind("<Leave>", lambda evento: botao.config(bg=fundo, fg=texto))
+        botao.bind("<Leave>", normal)
 
     def _iniciar_arraste(self, evento):
         self._ultimo = (evento.x_root, evento.y_root)
